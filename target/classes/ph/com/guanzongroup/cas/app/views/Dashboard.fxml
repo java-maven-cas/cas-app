@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import de.jensd.fx.glyphs.fontawesome.FontAwesomeIconView?>
+<?import java.lang.String?>
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.TreeView?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+
+<!-- cas-app shell: top bar, icon rail with the pop-out menu, tabs / home,
+     system monitor drawer, status bar, Ctrl+K search. Styles: css/Theme.css -->
+<AnchorPane fx:id="MainAnchor" prefHeight="800.0" prefWidth="1280.0" styleClass="shell" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1">
+    <stylesheets>
+        <URL value="@../css/Theme.css" />
+    </stylesheets>
+    <children>
+        <StackPane fx:id="MainStack" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+            <children>
+                <BorderPane>
+                    <top>
+                        <GridPane fx:id="top_navbar" hgap="14.0" styleClass="top-bar">
+                            <columnConstraints>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="32.0" />
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="36.0" />
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="32.0" />
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints minHeight="56.0" prefHeight="56.0" valignment="CENTER" />
+                            </rowConstraints>
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                    <children>
+                                        <StackPane styleClass="logo">
+                                    <children>
+                                        <!-- the Guanzon logo (images/guanzon-logo-*.png) -->
+                                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true" smooth="true">
+                                            <image>
+                                                <Image url="@../images/guanzon-logo-64.png" />
+                                            </image>
+                                        </ImageView>
+                                    </children>
+                                </StackPane>
+                                        <VBox alignment="CENTER_LEFT" minWidth="190.0">
+                                    <children>
+                                        <Label styleClass="app-title" text="Computerized Accounting System" />
+                                    </children>
+                                </VBox>
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="searchBox" alignment="CENTER_LEFT" maxHeight="-Infinity" maxWidth="520.0" minWidth="260.0" prefWidth="520.0" GridPane.valignment="CENTER" spacing="10.0" styleClass="search-box" GridPane.columnIndex="1" GridPane.halignment="CENTER">
+                                    <children>
+                                        <FontAwesomeIconView fill="#5B6370" glyphName="SEARCH" size="14" />
+                                        <Label text="Search screens or a transaction no." textFill="#5B6370" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="key-hint" text="Ctrl K" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="rightBar" alignment="CENTER_RIGHT" spacing="12.0" GridPane.columnIndex="2">
+                                    <children>
+                                        <HBox fx:id="btnContext" maxHeight="-Infinity" styleClass="context-chip">
+                                    <children>
+                                        <Circle radius="4.0" styleClass="context-dot" />
+                                        <Label fx:id="lblIndustry" styleClass="context-industry" text="Industry" />
+                                        <Label fx:id="lblCompany" styleClass="context-company" text="· Company" />
+                                        <Label styleClass="key-hint" text="F12" />
+                                    </children>
+                                </HBox>
+                                <StackPane alignment="TOP_RIGHT" maxHeight="-Infinity" maxWidth="-Infinity">
+                                    <children>
+                                        <ToggleButton fx:id="btnSysMonitor" mnemonicParsing="false" onAction="#switchSysMonitor" styleClass="icon-button">
+                                            <graphic>
+                                                <FontAwesomeIconView glyphName="BELL" size="18" />
+                                            </graphic>
+                                        </ToggleButton>
+                                        <StackPane fx:id="badgeNotification" maxHeight="-Infinity" maxWidth="-Infinity" mouseTransparent="true" styleClass="badge">
+                                            <children>
+                                                <Label fx:id="lblNotifCount" styleClass="badge-text" text="0" />
+                                            </children>
+                                            <StackPane.margin>
+                                                <Insets right="-6.0" top="-2.0" />
+                                            </StackPane.margin>
+                                        </StackPane>
+                                    </children>
+                                </StackPane>
+                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                    <children>
+                                        <Label fx:id="lblInitials" styleClass="avatar" text="?" />
+                                        <VBox fx:id="userText" alignment="CENTER_LEFT">
+                                            <children>
+                                                <Label fx:id="AppUser" styleClass="user-name" text="User" />
+                                                <Label fx:id="lblUserRole" styleClass="user-role" text="" />
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </HBox>
+                                <HBox alignment="CENTER" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnMinimize" mnemonicParsing="false" styleClass="window-button">
+                                            <graphic>
+                                                <FontAwesomeIconView glyphName="MINUS" size="13" />
+                                            </graphic>
+                                        </Button>
+                                        <Button fx:id="btnClose" mnemonicParsing="false">
+                                            <styleClass>
+                                                <String fx:value="window-button" />
+                                                <String fx:value="window-close" />
+                                            </styleClass>
+                                            <graphic>
+                                                <FontAwesomeIconView glyphName="TIMES" size="14" />
+                                            </graphic>
+                                        </Button>
+                                    </children>
+                                </HBox>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </GridPane>
+                    </top>
+                    <left>
+                        <VBox fx:id="aprootleft" styleClass="rail">
+                            <children>
+                                <ToggleButton fx:id="btnMenu" mnemonicParsing="false" onAction="#showMenu" styleClass="rail-button">
+                                    <graphic>
+                                        <FontAwesomeIconView glyphName="BARS" size="18" />
+                                    </graphic>
+                                </ToggleButton>
+                                <Button fx:id="btnHome" mnemonicParsing="false" onAction="#showHome" styleClass="rail-button">
+                                    <graphic>
+                                        <FontAwesomeIconView glyphName="HOME" size="19" />
+                                    </graphic>
+                                </Button>
+                                <Region VBox.vgrow="ALWAYS" />
+                                <ToggleButton fx:id="btnHelp" mnemonicParsing="false" onAction="#switchHelp" styleClass="rail-button">
+                                    <graphic>
+                                        <FontAwesomeIconView glyphName="QUESTION_CIRCLE" size="18" />
+                                    </graphic>
+                                </ToggleButton>
+                                <ToggleButton fx:id="btnLogout" mnemonicParsing="false" onAction="#switchLogout" styleClass="rail-button">
+                                    <graphic>
+                                        <FontAwesomeIconView glyphName="SIGN_OUT" size="18" />
+                                    </graphic>
+                                </ToggleButton>
+                            </children>
+                        </VBox>
+                    </left>
+                    <center>
+                        <AnchorPane fx:id="centerPane">
+                            <children>
+                                <StackPane fx:id="workingSpace" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                    <children>
+                                        <TabPane fx:id="tabpane" styleClass="screen-tabs" tabClosingPolicy="SELECTED_TAB" />
+                                    </children>
+                                </StackPane>
+                                <VBox fx:id="anchorLeftSideBarMenu" prefWidth="280.0" styleClass="popout" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                    <children>
+                                        <TextField fx:id="txtMenuFilter" promptText="Filter menu" styleClass="popout-filter" />
+                                        <TreeView fx:id="tvLeftSideBar" showRoot="false" styleClass="menu-tree" VBox.vgrow="ALWAYS" />
+                                        <Label styleClass="popout-hint" text="Esc or click outside to close" />
+                                    </children>
+                                </VBox>
+                                <VBox fx:id="anchorRightSideBarMenu" prefWidth="340.0" styleClass="drawer" AnchorPane.bottomAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                    <children>
+                                        <HBox styleClass="drawer-header">
+                                            <children>
+                                                <VBox>
+                                                    <children>
+                                                        <Label styleClass="drawer-title" text="System monitor" />
+                                                        <Label fx:id="lblMonitorInfo" styleClass="section-note" text="" />
+                                                    </children>
+                                                </VBox>
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Button fx:id="btnCloseMonitor" mnemonicParsing="false" styleClass="icon-button">
+                                                    <graphic>
+                                                        <FontAwesomeIconView glyphName="TIMES" size="15" />
+                                                    </graphic>
+                                                </Button>
+                                            </children>
+                                        </HBox>
+                                        <TreeView fx:id="tvRightSideBar" showRoot="false" styleClass="monitor-tree" VBox.vgrow="ALWAYS" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </AnchorPane>
+                    </center>
+                    <bottom>
+                        <HBox styleClass="status-bar">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                    <children>
+                                        <Circle radius="4.0" styleClass="status-ok" />
+                                        <Label fx:id="lblConnection" styleClass="status-text" text="Connected" />
+                                    </children>
+                                </HBox>
+                                <Label fx:id="DateAndTime" styleClass="status-text" text="" />
+                                <Label fx:id="lblShortcuts" styleClass="status-text" text="Ctrl K find · F12 switch industry · Ctrl M menu · Ctrl W close tab" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label fx:id="lblVersion" styleClass="status-text" text="" />
+                            </children>
+                        </HBox>
+                    </bottom>
+                </BorderPane>
+                <StackPane fx:id="paletteOverlay" alignment="TOP_CENTER" styleClass="dim" visible="false">
+                    <padding>
+                        <Insets top="80.0" />
+                    </padding>
+                    <children>
+                        <VBox fx:id="paletteDialog" maxHeight="-Infinity" maxWidth="640.0" styleClass="dialog">
+                            <children>
+                                <HBox styleClass="palette-input-row">
+                                    <children>
+                                        <FontAwesomeIconView fill="#5B6370" glyphName="SEARCH" size="16" />
+                                        <TextField fx:id="txtPalette" promptText="Type a screen name or a transaction no." styleClass="palette-input" HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="key-hint" text="Esc" />
+                                    </children>
+                                </HBox>
+                                <ListView fx:id="lvPalette" prefHeight="380.0" styleClass="palette-list" />
+                                <HBox styleClass="dialog-footer">
+                                    <children>
+                                        <Label styleClass="palette-note" text="↑ ↓ move" />
+                                        <Label styleClass="palette-note" text="Enter open" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="palette-note" text="Only screens you have access to" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </children>
+                </StackPane>
+            </children>
+        </StackPane>
+    </children>
+</AnchorPane>

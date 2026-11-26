@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Home page of cas-app (shown when no tab is open, or with the Home button). -->
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="home-scroll" style="-fx-background-color: #F4F5F7; -fx-background: #F4F5F7;" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1">
+    <stylesheets>
+        <URL value="@../css/Theme.css" />
+    </stylesheets>
+    <content>
+        <VBox styleClass="home">
+            <children>
+                <HBox alignment="BOTTOM_LEFT" spacing="16.0">
+                    <children>
+                        <VBox spacing="4.0">
+                            <children>
+                                <Label fx:id="lblGreeting" styleClass="home-title" text="Good day" />
+                                <Label fx:id="lblContext" styleClass="home-subtitle" text="" />
+                            </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Label fx:id="lblMonitorUpdated" styleClass="section-note" text="" />
+                    </children>
+                </HBox>
+                <VBox spacing="12.0">
+                    <children>
+                        <HBox spacing="6.0">
+                            <children>
+                                <Label styleClass="section-title" text="Waiting on you" />
+                                <Label styleClass="section-note" text="· from your system monitor" />
+                            </children>
+                        </HBox>
+                        <FlowPane fx:id="cardsPane" hgap="12.0" rowValignment="TOP" vgap="12.0" />
+                        <Label fx:id="lblNoPending" styleClass="empty-note" text="Nothing is waiting on you." />
+                    </children>
+                </VBox>
+                <HBox spacing="24.0">
+                    <children>
+                        <VBox styleClass="panel" HBox.hgrow="ALWAYS">
+                            <children>
+                                <Label styleClass="section-title" text="Continue where you left off">
+                                    <VBox.margin>
+                                        <Insets bottom="6.0" />
+                                    </VBox.margin>
+                                </Label>
+                                <VBox fx:id="recentList" />
+                                <Label fx:id="lblNoRecent" styleClass="empty-note" text="Screens you open will be listed here." />
+                            </children>
+                        </VBox>
+                        <VBox minWidth="280.0" prefWidth="300.0" spacing="10.0" styleClass="panel">
+                            <children>
+                                <Label styleClass="section-title" text="Keyboard" />
+                                <HBox><children><Label text="Find a screen or transaction" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="section-note" text="Ctrl K" /></children></HBox>
+                                <HBox><children><Label text="Switch industry / company" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="section-note" text="F12" /></children></HBox>
+                                <HBox><children><Label text="Open the menu" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="section-note" text="Ctrl M" /></children></HBox>
+                                <HBox><children><Label text="Next / previous tab" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="section-note" text="Ctrl Tab" /></children></HBox>
+                                <HBox><children><Label text="Close the tab" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="section-note" text="Ctrl W" /></children></HBox>
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </content>
+</ScrollPane>
