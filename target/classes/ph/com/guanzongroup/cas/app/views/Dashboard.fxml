@@ -78,8 +78,8 @@
                                     <children>
                                         <Circle radius="4.0" styleClass="context-dot" />
                                         <Label fx:id="lblIndustry" styleClass="context-industry" text="Industry" />
-                                        <Label fx:id="lblCompany" styleClass="context-company" text="· Company" />
-                                        <Label styleClass="key-hint" text="F12" />
+                                        <!-- industry only: the company is in each screen's footer; F12 (switching) is a hidden feature -->
+                                        <Label fx:id="lblCompany" managed="false" styleClass="context-company" text="· Company" visible="false" />
                                     </children>
                                 </HBox>
                                 <StackPane alignment="TOP_RIGHT" maxHeight="-Infinity" maxWidth="-Infinity">
@@ -161,7 +161,7 @@
                         </VBox>
                     </left>
                     <center>
-                        <AnchorPane fx:id="centerPane">
+                        <AnchorPane fx:id="centerPane" styleClass="center-ground">
                             <children>
                                 <StackPane fx:id="workingSpace" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                                     <children>
@@ -175,7 +175,7 @@
                                         <Label styleClass="popout-hint" text="Esc or click outside to close" />
                                     </children>
                                 </VBox>
-                                <VBox fx:id="anchorRightSideBarMenu" prefWidth="340.0" styleClass="drawer" AnchorPane.bottomAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                <VBox fx:id="anchorRightSideBarMenu" prefWidth="340.0" styleClass="drawer" AnchorPane.bottomAnchor="8.0" AnchorPane.rightAnchor="8.0" AnchorPane.topAnchor="8.0">
                                     <children>
                                         <HBox styleClass="drawer-header">
                                             <children>
@@ -200,7 +200,16 @@
                         </AnchorPane>
                     </center>
                     <bottom>
-                        <HBox styleClass="status-bar">
+                        <!-- status bar: connection and branch | version (centered) | date and time -->
+                        <GridPane styleClass="status-bar">
+                            <columnConstraints>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="40.0" />
+                                <ColumnConstraints halignment="CENTER" hgrow="ALWAYS" percentWidth="20.0" />
+                                <ColumnConstraints halignment="RIGHT" hgrow="ALWAYS" percentWidth="40.0" />
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints valignment="CENTER" vgrow="ALWAYS" />
+                            </rowConstraints>
                             <children>
                                 <HBox alignment="CENTER_LEFT" spacing="6.0">
                                     <children>
@@ -208,12 +217,10 @@
                                         <Label fx:id="lblConnection" styleClass="status-text" text="Connected" />
                                     </children>
                                 </HBox>
-                                <Label fx:id="DateAndTime" styleClass="status-text" text="" />
-                                <Label fx:id="lblShortcuts" styleClass="status-text" text="Ctrl K find · F12 switch industry · Ctrl M menu · Ctrl W close tab" />
-                                <Region HBox.hgrow="ALWAYS" />
-                                <Label fx:id="lblVersion" styleClass="status-text" text="" />
+                                <Label fx:id="lblVersion" styleClass="status-text" text="" GridPane.columnIndex="1" />
+                                <Label fx:id="DateAndTime" styleClass="status-text" text="" GridPane.columnIndex="2" />
                             </children>
-                        </HBox>
+                        </GridPane>
                     </bottom>
                 </BorderPane>
                 <StackPane fx:id="paletteOverlay" alignment="TOP_CENTER" styleClass="dim" visible="false">

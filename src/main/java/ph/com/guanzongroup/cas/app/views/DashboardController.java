@@ -10,6 +10,8 @@ import java.net.URL;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -25,6 +27,7 @@ import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -69,7 +72,9 @@ import org.guanzon.appdriver.agent.menu.MenuManager;
 import org.guanzon.appdriver.agent.menu.TreeNode;
 import org.guanzon.appdriver.agent.screen.ScreenEntry;
 import org.guanzon.appdriver.agent.screen.ScreenInterface;
+import org.guanzon.appdriver.agent.screen.ScreenNavigator;
 import org.guanzon.appdriver.agent.screen.ScreenRegistry;
+import org.guanzon.appdriver.agent.screen.ScreenSignals;
 import org.guanzon.appdriver.agent.security.AccessRights;
 import org.guanzon.appdriver.base.GRiderCAS;
 import org.guanzon.appdriver.base.MiscUtil;
@@ -78,6 +83,9 @@ import org.guanzon.appdriver.constant.UserRight;
 import org.json.simple.JSONObject;
 import ph.com.guanzongroup.cas.app.home.RecentScreens;
 import ph.com.guanzongroup.cas.app.monitor.MonitorItem;
+import ph.com.guanzongroup.cas.app.monitor.MonitorSchedule;
+import ph.com.guanzongroup.cas.app.monitor.MonitorUrgency;
+import ph.com.guanzongroup.cas.app.monitor.MonitorViewLog;
 import ph.com.guanzongroup.cas.app.monitor.SystemMonitor;
 import ph.com.guanzongroup.cas.app.palette.CommandPalette;
 import ph.com.guanzongroup.cas.app.palette.PaletteItem;
@@ -126,6 +134,10 @@ public class DashboardController implements Initializable {
     private static final String HOME_FXML = "/ph/com/guanzongroup/cas/app/views/Home.fxml";
     private static final double MENU_WIDTH = 280;
     private static final double MONITOR_WIDTH = 340;
+    /** Space around the floating monitor pane. */
+    private static final double MONITOR_GAP = 8;
+    /** Bell or a home card: the monitors are read again when older than this. */
+    private static final long MONITOR_REOPEN_REFRESH_MS = 30_000L;
     /** Registry key of cas-security's User Access screen. */
     private static final String USER_ACCESS_KEY = "cas-security.UserAccess";
     private static final String ADMIN_GROUP_ID = "CASAPP-ADM";
@@ -150,6 +162,17 @@ public class DashboardController implements Initializable {
     private RecentScreens poRecent;
     private SystemMonitor.Result poMonitor;
     private Timeline poMonitorTimer;
+    /** The user wants the monitor beside the screens (bell on, X off; kept per user). */
+    private boolean pbMonitorPinned = true;
+    /** The pane shows beside the screens (the working space is narrowed for it). */
+    private boolean pbMonitorDocked;
+    /** A timed refresh was skipped while the window was minimized. */
+    private boolean pbMonitorStale;
+    private boolean pbIconifyHooked;
+    private long pnMonitorReadAt;
+    /** A screen changed a transaction: the monitors are read once things settle (several changes, one read). */
+    private PauseTransition poSignalPause;
+    private static final double SIGNAL_SETTLE_SECONDS = 2;
     private Timeline poClock;
     private Tab poHomeTab;
     private HomeController poHome;
@@ -173,7 +196,7 @@ public class DashboardController implements Initializable {
     @FXML
     private Label AppUser, lblUserRole, lblInitials, lblIndustry, lblCompany, lblNotifCount, lblMonitorInfo;
     @FXML
-    private Label lblConnection, DateAndTime, lblShortcuts, lblVersion;
+    private Label lblConnection, DateAndTime, lblVersion;
     @FXML
     private TabPane tabpane;
     @FXML
@@ -247,21 +270,21 @@ public class DashboardController implements Initializable {
         btnLogout.setTooltip(new Tooltip("Log out"));
         btnSysMonitor.setTooltip(new Tooltip("System monitor"));
         Tooltip.install(searchBox, new Tooltip("Find a screen or a transaction (Ctrl K)"));
-        Tooltip.install(btnContext, new Tooltip("Switch industry / company (F12)"));
+        Tooltip.install(btnContext, new Tooltip("Industry"));
         searchBox.setOnMouseClicked(e -> openPalette());
 
-        //narrow windows: the user's name, then the company name, give way so the search box stays centered
+        //narrow windows: the user's name gives way so the search box stays centered
+        //(the chip shows the industry only; the company is in each screen's footer)
         userText.managedProperty().bind(userText.visibleProperty());
-        lblCompany.managedProperty().bind(lblCompany.visibleProperty());
         top_navbar.widthProperty().addListener((obs, oldWidth, newWidth) -> {
             userText.setVisible(newWidth.doubleValue() >= 1500);
-            lblCompany.setVisible(newWidth.doubleValue() >= 1280);
         });
+        //switching industry / company stays on F12 only (a hidden feature): the chip does not open it
+        btnCloseMonitor.setOnAction(e -> hideMonitorByUser());
+        //screens open other screens through cas-app (e.g. PO History's Receive opens Purchase Receiving)
+        ScreenNavigator.setOpener(this::openScreenFor);
 
-        btnContext.setOnMouseClicked(e -> switchIndustryCompany());
-        btnCloseMonitor.setOnAction(e -> closeMonitor());
-
-        //a click in the working space closes the menu and the monitor
+        //a click in the working space closes the menu and the monitor opened over it (not the docked one)
         workingSpace.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
             closeMenu();
             closeMonitor();
@@ -279,7 +302,6 @@ public class DashboardController implements Initializable {
         btnHelp.setSelected(false);
         ShowMessageFX.Information(null, "Help",
                 "Ctrl K\tfind a screen or a transaction\n"
-                + "F12\tswitch industry / company\n"
                 + "Ctrl M\topen the menu\n"
                 + "Ctrl Tab\tnext tab (Ctrl Shift Tab: previous)\n"
                 + "Ctrl W\tclose the tab\n"
@@ -316,6 +338,10 @@ public class DashboardController implements Initializable {
     private void stopTimers() {
         if (poMonitorTimer != null) {
             poMonitorTimer.stop();
+        }
+        ScreenSignals.setListener(null);
+        if (poSignalPause != null) {
+            poSignalPause.stop();
         }
         if (poClock != null) {
             poClock.stop();
@@ -363,7 +389,7 @@ public class DashboardController implements Initializable {
             } else if (anchorLeftSideBarMenu.isVisible()) {
                 e.consume();
                 closeMenu();
-            } else if (anchorRightSideBarMenu.isVisible()) {
+            } else if (anchorRightSideBarMenu.isVisible() && !pbMonitorDocked) {
                 e.consume();
                 closeMonitor();
             }
@@ -801,7 +827,8 @@ public class DashboardController implements Initializable {
             loLoader.setController(poHome);
             Parent loContent = loLoader.load();
             poHome.setOnCard(this::openMonitorAt);
-            poHome.setOnRecent(r -> openMenuItem(r.getMenuId(), r.getTitle()));
+            poHome.setOnUrgent(m -> openMonitorItem(m, MonitorViewLog.Source.HOME));
+            poHome.setOnSeeAll(this::showMonitor);
             poHomeTab = new Tab("Home", loContent);
         } catch (IOException ex) {
             LOG.log(Level.WARNING, "Unable to load the home page.", ex);
@@ -813,11 +840,6 @@ public class DashboardController implements Initializable {
         loIcon.setFill(javafx.scene.paint.Color.web("#5B6370"));
         poHomeTab.setGraphic(loIcon);
         tabpane.getTabs().add(0, poHomeTab);
-        poHomeTab.setOnSelectionChanged(e -> {
-            if (poHomeTab.isSelected() && poHome != null) {
-                poHome.showRecent(poRecent.list());
-            }
-        });
         tabpane.getSelectionModel().select(poHomeTab);
     }
 
@@ -1047,12 +1069,9 @@ public class DashboardController implements Initializable {
         for (RecentScreens.Recent loRecent : poRecent.list()) {
             poPalette.addRecent(loRecent.getTitle(), "", () -> openMenuItem(loRecent.getMenuId(), loRecent.getTitle()));
         }
-        poPalette.addAction("Switch industry / company", "F12", this::switchIndustryCompany);
         poPalette.addAction("Open the menu", "Ctrl M", this::toggleMenu);
         poPalette.addAction("Show the system monitor", "", () -> {
-            if (!anchorRightSideBarMenu.isVisible()) {
-                switchSysMonitor(null);
-            }
+            showMonitor();
         });
         poPalette.addAction("Go to Home", "", () -> tabpane.getSelectionModel().select(poHomeTab));
         poPalette.addAction("Log out", "", () -> switchLogout(null));
@@ -1062,7 +1081,7 @@ public class DashboardController implements Initializable {
         for (MonitorItem loItem : faItems) {
             if (loItem.isTransaction()) {
                 if (loItem.canOpen()) {
-                    poPalette.addTransaction(loItem.getId(), loItem.getName(), fsMonitor, () -> openMonitorItem(loItem));
+                    poPalette.addTransaction(loItem.getId(), loItem.getName(), fsMonitor, () -> openMonitorItem(loItem, MonitorViewLog.Source.SEARCH));
                 }
             } else {
                 addTransactions(loItem.getChildren(), loItem.getName().replaceFirst("\\s*\\(\\d+\\)$", ""));
@@ -1080,7 +1099,7 @@ public class DashboardController implements Initializable {
     private void switchIndustryCompany() {
         closeMenu();
         if (!IndustryCompanyList.canSwitch(oApp.getIndustry())) {
-            ShowMessageFX.Information(null, MODULE, "Only users of the main office can switch the industry and company.");
+            //a hidden feature: F12 does nothing for users who may not switch (no message that it exists)
             return;
         }
         Tab loTab = tabpane.getSelectionModel().getSelectedItem();
@@ -1120,6 +1139,10 @@ public class DashboardController implements Initializable {
     // =====================================================================
     private void initMonitor() {
         anchorRightSideBarMenu.setVisible(false);
+        pbMonitorPinned = MonitorDock.isPinned(oApp.getUserID());
+        //beside the screens when there is room; hidden while a screen needs the space
+        tabpane.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> updateMonitorDock());
+        centerPane.widthProperty().addListener((obs, oldWidth, newWidth) -> updateMonitorDock());
         badgeNotification.setVisible(false);
         setMonitorTreeStyle(tvRightSideBar);
         tvRightSideBar.setShowRoot(false);
@@ -1131,39 +1154,132 @@ public class DashboardController implements Initializable {
             }
         });
 
-        //count once the window shows, then every minute (on the screen thread:
-        //the monitors share the program's connection with the open screens)
-        Platform.runLater(this::refreshMonitor);
-        poMonitorTimer = new Timeline(new KeyFrame(Duration.minutes(1), e -> refreshMonitor()));
+        //count once the window shows, then every few minutes (cas.monitor.refresh.minutes, default 5;
+        //on the screen thread: the monitors share the program's connection with the open screens).
+        //Each user's timer starts at a random point of the interval so the users' queries spread out.
+        Platform.runLater(() -> {
+            refreshMonitor();
+            updateMonitorDock();
+        });
+        int lnMinutes = MonitorSchedule.refreshMinutes();
+        poMonitorTimer = new Timeline(new KeyFrame(Duration.minutes(lnMinutes), e -> timedRefresh()));
         poMonitorTimer.setCycleCount(Animation.INDEFINITE);
+        poMonitorTimer.setDelay(Duration.seconds(MonitorSchedule.firstDelaySeconds(lnMinutes, new java.util.Random())));
         poMonitorTimer.play();
+
+        //a screen saved / confirmed / approved / posted / voided a transaction: read the monitors
+        //shortly after (only this user's own actions trigger it)
+        poSignalPause = new PauseTransition(Duration.seconds(SIGNAL_SETTLE_SECONDS));
+        poSignalPause.setOnFinished(e -> refreshMonitor());
+        ScreenSignals.setListener(r -> {
+            if (Platform.isFxApplicationThread()) {
+                poSignalPause.playFromStart();
+            } else {
+                Platform.runLater(poSignalPause::playFromStart);
+            }
+        });
     }
 
+    /** The timer: skipped while the window is minimized (read once it is restored). */
+    private void timedRefresh() {
+        Stage loStage = MainAnchor.getScene() == null ? null : (Stage) MainAnchor.getScene().getWindow();
+        if (loStage != null && !pbIconifyHooked) {
+            pbIconifyHooked = true;
+            loStage.iconifiedProperty().addListener((obs, oldValue, newValue) -> {
+                if (!newValue && pbMonitorStale) {
+                    refreshMonitor();
+                }
+            });
+        }
+        if (loStage != null && loStage.isIconified()) {
+            pbMonitorStale = true;
+            return;
+        }
+        refreshMonitor();
+    }
+
+    /** The bell: shows the monitor (and keeps it beside the screens) or hides it. */
     @FXML
     private void switchSysMonitor(ActionEvent event) {
         if (anchorRightSideBarMenu.isVisible()) {
-            closeMonitor();
-            return;
+            hideMonitorByUser();
+        } else {
+            showMonitor();
         }
+    }
+
+    /**
+     * Shows the monitor: beside the screens when the current one leaves room,
+     * else over it until the user clicks the screen. Either way it comes back
+     * beside the screens whenever there is room.
+     */
+    private void showMonitor() {
         closeMenu();
-        refreshMonitor();
+        setMonitorPinned(true);
+        if (System.currentTimeMillis() - pnMonitorReadAt > MONITOR_REOPEN_REFRESH_MS) {
+            refreshMonitor();
+        }
+        updateMonitorDock();
+        if (!anchorRightSideBarMenu.isVisible()) {
+            slide(anchorRightSideBarMenu, MONITOR_WIDTH + MONITOR_GAP, true);
+        }
         btnSysMonitor.setSelected(true);
-        slide(anchorRightSideBarMenu, MONITOR_WIDTH, true);
         tvRightSideBar.requestFocus();
     }
 
+    /** X or the bell: the user does not want the monitor beside the screens. */
+    private void hideMonitorByUser() {
+        setMonitorPinned(false);
+        if (pbMonitorDocked) {
+            updateMonitorDock();
+        } else {
+            closeMonitor();
+        }
+    }
+
+    /** Closes the monitor shown over a screen; the docked one stays. */
     private void closeMonitor() {
+        if (pbMonitorDocked) {
+            return;
+        }
         btnSysMonitor.setSelected(false);
         if (anchorRightSideBarMenu.isVisible()) {
-            slide(anchorRightSideBarMenu, MONITOR_WIDTH, false);
+            slide(anchorRightSideBarMenu, MONITOR_WIDTH + MONITOR_GAP, false);
+        }
+    }
+
+    private void setMonitorPinned(boolean fbPinned) {
+        if (pbMonitorPinned != fbPinned) {
+            pbMonitorPinned = fbPinned;
+            MonitorDock.setPinned(oApp.getUserID(), fbPinned);
+        }
+    }
+
+    /**
+     * Docks the monitor beside the screens when the user wants it and the
+     * selected screen still fits (its drawn width, without scaling) in the
+     * rest; else hides it.
+     */
+    private void updateMonitorDock() {
+        Tab loTab = tabpane.getSelectionModel().getSelectedItem();
+        double lnDesign = loTab == null || loTab == poHomeTab ? 0 : ScreenFit.designWidth(loTab.getContent());
+        boolean lbDock = pbMonitorPinned && MonitorDock.fits(centerPane.getWidth(), lnDesign, MONITOR_WIDTH + MONITOR_GAP * 2);
+        if (lbDock == pbMonitorDocked) {
+            return;
+        }
+        pbMonitorDocked = lbDock;
+        AnchorPane.setRightAnchor(workingSpace, lbDock ? MONITOR_WIDTH + MONITOR_GAP * 2 : 0.0);
+        btnSysMonitor.setSelected(lbDock);
+        if (lbDock && !anchorRightSideBarMenu.isVisible()) {
+            slide(anchorRightSideBarMenu, MONITOR_WIDTH + MONITOR_GAP, true);
+        } else if (!lbDock && anchorRightSideBarMenu.isVisible()) {
+            slide(anchorRightSideBarMenu, MONITOR_WIDTH + MONITOR_GAP, false);
         }
     }
 
     /** Opens the drawer at one monitor (a home card). */
     private void openMonitorAt(MonitorItem foItem) {
-        if (!anchorRightSideBarMenu.isVisible()) {
-            switchSysMonitor(null);
-        }
+        showMonitor();
         TreeItem<MonitorItem> loFound = findMonitorItem(tvRightSideBar.getRoot(), foItem.getId());
         if (loFound != null) {
             TreeItem<MonitorItem> loParent = loFound;
@@ -1193,26 +1309,168 @@ public class DashboardController implements Initializable {
         return null;
     }
 
-    /** Reads the monitors: the badge, the drawer and the home cards. */
+    /** Reads the monitors: the badge, the drawer (urgent first) and the home page. */
     private void refreshMonitor() {
+        pnMonitorReadAt = System.currentTimeMillis();
+        pbMonitorStale = false;
         poMonitor = new SystemMonitor(oApp).load(psIndustryID, oApp.getCategory(), psCompanyID);
+        LocalDate ldToday = monitorToday();
+        pdMonitorToday = ldToday;
+        MonitorUrgency.View loView = MonitorUrgency.of(poMonitor.getItems(), ldToday, MonitorUrgency.soonDays());
         int lnCount = poMonitor.getCount();
-        lblNotifCount.setText(lnCount > 99 ? "99+" : String.valueOf(lnCount));
-        badgeNotification.setVisible(lnCount > 0);
+        int lnPastDue = loView.getPastDue().size();
+
+        //the bell: red with the past-due count when something is past due, else grey with all pending
+        lblNotifCount.setText(badgeText(lnPastDue > 0 ? lnPastDue : lnCount));
+        badgeNotification.setVisible(lnCount > 0 || lnPastDue > 0);
+        badgeNotification.getStyleClass().remove("badge-calm");
+        btnSysMonitor.getStyleClass().remove("bell-urgent");
+        if (lnPastDue > 0) {
+            btnSysMonitor.getStyleClass().add("bell-urgent");
+        } else {
+            badgeNotification.getStyleClass().add("badge-calm");
+        }
+        btnSysMonitor.setTooltip(new Tooltip("System monitor\n" + lnPastDue + " past due · "
+                + loView.getDueSoon().size() + " due within " + loView.getSoonDays() + " days · " + lnCount + " pending"));
         lblMonitorInfo.setText(lnCount + " pending · updated " + new SimpleDateFormat("h:mm a").format(new Date()));
 
+        //keep the monitors the user opened open after the refresh (every minute)
+        Set<String> laOpen = new HashSet<>();
+        expandedMonitors(tvRightSideBar.getRoot(), laOpen);
+        TreeItem<MonitorItem> loRoot = monitorBands(loView);
+        reopenMonitors(loRoot, laOpen);
+        tvRightSideBar.setRoot(loRoot);
+
+        //once after sign-in: tell the user what is past due (the first refresh runs when the window shows)
+        if (!pbSignInChecked) {
+            pbSignInChecked = true;
+            if (!loView.getPastDue().isEmpty()) {
+                final MonitorUrgency.View loFirst = loView;
+                Platform.runLater(() -> showPastDueMessage(loFirst, ldToday));
+            }
+        }
+
+        if (poHome != null) {
+            poHome.showUrgent(loView, ldToday);
+            poHome.showMonitor(SystemMonitor.cards(poMonitor.getItems(), ldToday, MonitorUrgency.soonDays()));
+        }
+    }
+
+    private static void expandedMonitors(TreeItem<MonitorItem> foItem, Set<String> faOpen) {
+        if (foItem == null) {
+            return;
+        }
+        MonitorItem loValue = foItem.getValue();
+        if (loValue != null && !loValue.isBand() && !loValue.isTransaction() && foItem.isExpanded()) {
+            faOpen.add(loValue.getId());
+        }
+        for (TreeItem<MonitorItem> loChild : foItem.getChildren()) {
+            expandedMonitors(loChild, faOpen);
+        }
+    }
+
+    static void reopenMonitors(TreeItem<MonitorItem> foItem, Set<String> faOpen) {
+        MonitorItem loValue = foItem.getValue();
+        if (loValue != null && !loValue.isBand() && !loValue.isTransaction() && faOpen.contains(loValue.getId())) {
+            foItem.setExpanded(true);
+        }
+        for (TreeItem<MonitorItem> loChild : foItem.getChildren()) {
+            reopenMonitors(loChild, faOpen);
+        }
+    }
+
+    /** True once the past-due message after sign-in was decided (shown or nothing past due). */
+    private boolean pbSignInChecked;
+
+    private void showPastDueMessage(MonitorUrgency.View foView, LocalDate fdToday) {
+        if (ShowMessageFX.YesNo(null, MODULE, pastDueMessage(foView, fdToday))) {
+            showMonitor();
+        }
+    }
+
+    /**
+     * The message after sign-in: how many items are past due, the oldest
+     * three, how many are due soon, and whether to open the monitor.
+     */
+    static String pastDueMessage(MonitorUrgency.View foView, LocalDate fdToday) {
+        List<MonitorItem> laPastDue = foView.getPastDue();
+        StringBuilder loText = new StringBuilder();
+        loText.append(laPastDue.size()).append(laPastDue.size() == 1 ? " item in your system monitor is" : " items in your system monitor are")
+                .append(" past due:\n");
+        for (int lnRow = 0; lnRow < Math.min(3, laPastDue.size()); lnRow++) {
+            MonitorItem loItem = laPastDue.get(lnRow);
+            loText.append("\n• ").append(loItem.getMonitorName()).append(" · ").append(loItem.getName())
+                    .append(" (").append(MonitorUrgency.label(loItem, fdToday)).append(")");
+        }
+        if (laPastDue.size() > 3) {
+            loText.append("\n• and ").append(laPastDue.size() - 3).append(" more");
+        }
+        if (!foView.getDueSoon().isEmpty()) {
+            loText.append("\n\n").append(foView.getDueSoon().size())
+                    .append(foView.getDueSoon().size() == 1 ? " more is" : " more are")
+                    .append(" due within ").append(foView.getSoonDays()).append(" days.");
+        }
+        loText.append("\n\nOpen the system monitor now?");
+        return loText.toString();
+    }
+
+    static String badgeText(int fnCount) {
+        return fnCount > 99 ? "99+" : String.valueOf(fnCount);
+    }
+
+    /** The day the monitor was last read for (server date); the drawer's labels count from it. */
+    private LocalDate pdMonitorToday = LocalDate.now();
+
+    /** Today by the server's clock (the PC's clock may be off); the PC's date when the server can't be read. */
+    private LocalDate monitorToday() {
+        try {
+            return oApp.getServerDate().toLocalDateTime().toLocalDate();
+        } catch (Exception ex) {
+            return LocalDate.now();
+        }
+    }
+
+    /**
+     * The drawer's tree, one list: "Past due" and "Due within N days" across
+     * the monitors (earliest first), then "Other pending" with the monitors
+     * (collapsed) and what is left in them. Empty bands are left out.
+     */
+    static TreeItem<MonitorItem> monitorBands(MonitorUrgency.View foView) {
         TreeItem<MonitorItem> loRoot = new TreeItem<>(MonitorItem.note("System Monitor"));
-        for (MonitorItem loItem : poMonitor.getItems()) {
-            loRoot.getChildren().add(monitorTree(loItem));
+        if (!foView.getPastDue().isEmpty()) {
+            loRoot.getChildren().add(band(BAND_PAST_DUE, "Past due", foView.getPastDue().size(), foView.getPastDue()));
+        }
+        if (!foView.getDueSoon().isEmpty()) {
+            loRoot.getChildren().add(band(BAND_DUE_SOON, "Due within " + foView.getSoonDays() + " days",
+                    foView.getDueSoon().size(), foView.getDueSoon()));
+        }
+        if (!foView.getOthers().isEmpty()) {
+            TreeItem<MonitorItem> loOther = band(BAND_OTHER, foView.hasUrgent() ? "Other pending" : "Pending",
+                    foView.getOtherCount(), java.util.Collections.<MonitorItem>emptyList());
+            for (MonitorItem loItem : foView.getOthers()) {
+                TreeItem<MonitorItem> loNode = monitorTree(loItem);
+                loNode.setExpanded(false);
+                loOther.getChildren().add(loNode);
+            }
+            loRoot.getChildren().add(loOther);
         }
         if (loRoot.getChildren().isEmpty()) {
             loRoot.getChildren().add(new TreeItem<>(MonitorItem.note("Nothing pending.")));
         }
-        tvRightSideBar.setRoot(loRoot);
+        return loRoot;
+    }
 
-        if (poHome != null) {
-            poHome.showMonitor(SystemMonitor.cards(poMonitor.getItems()));
+    static final String BAND_PAST_DUE = "band:past-due";
+    static final String BAND_DUE_SOON = "band:due-soon";
+    static final String BAND_OTHER = "band:other";
+
+    private static TreeItem<MonitorItem> band(String fsKind, String fsTitle, int fnCount, List<MonitorItem> faItems) {
+        TreeItem<MonitorItem> loBand = new TreeItem<>(MonitorItem.band(fsKind, fsTitle, fnCount));
+        for (MonitorItem loItem : faItems) {
+            loBand.getChildren().add(new TreeItem<>(loItem));
         }
+        loBand.setExpanded(true);
+        return loBand;
     }
 
     private static TreeItem<MonitorItem> monitorTree(MonitorItem foItem) {
@@ -1228,6 +1486,9 @@ public class DashboardController implements Initializable {
         if (loItem == null) {
             return;
         }
+        if (loItem.isBand()) {
+            return; //the bands stay open
+        }
         if (!loItem.isTransaction()) {
             if (!foItem.isLeaf()) {
                 foItem.setExpanded(!foItem.isExpanded());
@@ -1235,16 +1496,27 @@ public class DashboardController implements Initializable {
             return;
         }
         if (loItem.canOpen()) {
-            openMonitorItem(loItem);
+            openMonitorItem(loItem, MonitorViewLog.Source.DRAWER);
         }
     }
 
-    /** Opens the transaction's menu item and asks the screen to load the transaction. */
-    private void openMonitorItem(MonitorItem foItem) {
+    /**
+     * Opens the transaction's screen and asks it to load the transaction: the
+     * screen that claims the monitor (ScreenEntry.withMonitors, e.g. PO History
+     * for "Undelivered Purchase Order"), else the monitor's own menu item.
+     */
+    private void openMonitorItem(MonitorItem foItem, MonitorViewLog.Source foSource) {
         if (menuById.isEmpty()) {
             loadMenu();
         }
-        TreeNode loNode = menuById.get(foItem.getMenuCode());
+        TreeNode loNode = null;
+        ScreenEntry loClaimed = ScreenRegistry.findByMonitor(foItem.getMonitorCode(), foItem.getMonitorName());
+        if (loClaimed != null) {
+            loNode = menuNodeOf(loClaimed);
+        }
+        if (loNode == null) {
+            loNode = menuById.get(foItem.getMenuCode());
+        }
         if (loNode == null || !allowedMenuIds.contains(loNode.getId())) {
             ShowMessageFX.Information(null, MODULE, "You have no access to the screen of " + foItem.getName() + ".");
             return;
@@ -1253,11 +1525,55 @@ public class DashboardController implements Initializable {
         if (loTab == null) {
             return;
         }
+        //who opened which monitor item, and when (record only)
+        new MonitorViewLog(oApp).record(foItem, foSource, psIndustryID, psCompanyID, pdMonitorToday, MonitorUrgency.soonDays());
         closeMonitor();
         if (!retrieveInScreen(loTab.getUserData(), foItem.getId())) {
             ShowMessageFX.Information(null, loNode.getDescription(),
                     "Look for transaction " + foItem.getId() + " in this screen.");
         }
+    }
+
+    /**
+     * ScreenNavigator: opens the screen registered under the key from the
+     * user's menu and hands its controller over. False when no module
+     * registers it; true when opened or the user was told why not.
+     */
+    private boolean openScreenFor(String fsKey, java.util.function.Consumer<Object> foOnOpened) {
+        ScreenEntry loEntry = ScreenRegistry.find(fsKey);
+        if (loEntry == null) {
+            return false;
+        }
+        if (menuById.isEmpty()) {
+            loadMenu();
+        }
+        TreeNode loNode = menuNodeOf(loEntry);
+        if (loNode == null || !allowedMenuIds.contains(loNode.getId())) {
+            ShowMessageFX.Information(null, MODULE, "You have no access to this screen in the "
+                    + nvl(lblIndustry.getText()) + " menu.");
+            return true;
+        }
+        Tab loTab = openForm(loNode);
+        if (loTab != null && foOnOpened != null && loTab.getUserData() != null) {
+            foOnOpened.accept(loTab.getUserData());
+        }
+        return true;
+    }
+
+    /** The menu item (one the user may open, if any) whose screen is this one; null when not in the menu. */
+    private TreeNode menuNodeOf(ScreenEntry foEntry) {
+        TreeNode loFound = null;
+        for (TreeNode loNode : menuById.values()) {
+            if (ScreenRegistry.find(loNode) == foEntry) {
+                if (allowedMenuIds.contains(loNode.getId())) {
+                    return loNode;
+                }
+                if (loFound == null) {
+                    loFound = loNode;
+                }
+            }
+        }
+        return loFound;
     }
 
     /**
@@ -1285,7 +1601,8 @@ public class DashboardController implements Initializable {
             @Override
             protected void updateItem(MonitorItem item, boolean empty) {
                 super.updateItem(item, empty);
-                getStyleClass().removeAll("monitor-group", "monitor-transaction");
+                getStyleClass().removeAll("monitor-group", "monitor-transaction", "monitor-band",
+                        "band-past-due", "band-due-soon", "band-other");
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
@@ -1293,10 +1610,32 @@ public class DashboardController implements Initializable {
                     setOnMouseClicked(null);
                     return;
                 }
-                setText(item.getName());
-                setGraphic(null);
                 setTooltip(DashboardController.isEmpty(item.getDescription()) ? null : new Tooltip(item.getDescription()));
+                if (item.isBand()) {
+                    getStyleClass().addAll("monitor-band", item.getId().replace("band:", "band-"));
+                    setText(null);
+                    setGraphic(bandGraphic(item));
+                    setOnMouseClicked(null);
+                    return;
+                }
                 getStyleClass().add(item.isTransaction() ? "monitor-transaction" : "monitor-group");
+                if (item.isTransaction()) {
+                    setText(null);
+                    setGraphic(transactionGraphic(item, getTreeItem()));
+                } else {
+                    //a monitor under "Other pending": its name and what is left in it
+                    setText(null);
+                    Label loName = new Label(item.getTitle());
+                    loName.getStyleClass().add("monitor-group-name");
+                    Region loGap = new Region();
+                    HBox.setHgrow(loGap, Priority.ALWAYS);
+                    Label loCount = new Label(String.valueOf(item.getTransactionCount()));
+                    loCount.getStyleClass().add("monitor-count");
+                    HBox loRow = new HBox(8, loName, loGap, loCount);
+                    loRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                    loRow.prefWidthProperty().bind(foTree.widthProperty().subtract(70));
+                    setGraphic(loRow);
+                }
                 setOnMouseClicked(event -> {
                     if (event.getClickCount() == 1 && getTreeItem() != null) {
                         runMonitorItem(getTreeItem());
@@ -1304,7 +1643,60 @@ public class DashboardController implements Initializable {
                     }
                 });
             }
+
+            private Node bandGraphic(MonitorItem foBand) {
+                Label loTitle = new Label(foBand.getName().toUpperCase(Locale.ROOT));
+                loTitle.getStyleClass().add("band-title");
+                Label loCount = new Label(String.valueOf(foBand.getBandCount()));
+                loCount.getStyleClass().add("band-count");
+                HBox loRow = new HBox(8, loTitle, loCount);
+                loRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                return loRow;
+            }
+
+            private Node transactionGraphic(MonitorItem foItem, TreeItem<MonitorItem> foNode) {
+                boolean lbUrgentBand = foNode != null && foNode.getParent() != null
+                        && foNode.getParent().getValue() != null && foNode.getParent().getValue().isBand();
+                LocalDate ldToday = pdMonitorToday;
+                MonitorUrgency.Level loLevel = MonitorUrgency.level(foItem, ldToday, MonitorUrgency.soonDays());
+                Region loDot = new Region();
+                loDot.getStyleClass().addAll("urgency-dot", dotClass(loLevel));
+                Label loTitle = new Label(foItem.getName());
+                loTitle.getStyleClass().add("monitor-tx-title");
+                VBox loText = new VBox(1, loTitle);
+                if (lbUrgentBand) {
+                    //across monitors: say which monitor, and the due date
+                    Label loNote = new Label(foItem.getMonitorName() + " · due "
+                            + foItem.getDueDate().format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)));
+                    loNote.getStyleClass().add("monitor-tx-note");
+                    loText.getChildren().add(loNote);
+                }
+                loText.setMinWidth(0);
+                HBox.setHgrow(loText, Priority.ALWAYS);
+                HBox loRow = new HBox(10, loDot, loText);
+                loRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                String lsWhen = MonitorUrgency.shortLabel(foItem, ldToday);
+                if (loLevel != MonitorUrgency.Level.NONE && !lsWhen.isEmpty()) {
+                    Label loWhen = new Label(lsWhen);
+                    loWhen.getStyleClass().addAll("urgency-chip",
+                            loLevel == MonitorUrgency.Level.PAST_DUE ? "chip-past-due" : "chip-due-soon");
+                    loRow.getChildren().add(loWhen);
+                }
+                loRow.prefWidthProperty().bind(foTree.widthProperty().subtract(lbUrgentBand ? 56 : 90));
+                return loRow;
+            }
         });
+    }
+
+    static String dotClass(MonitorUrgency.Level foLevel) {
+        switch (foLevel) {
+            case PAST_DUE:
+                return "dot-past-due";
+            case DUE_SOON:
+                return "dot-due-soon";
+            default:
+                return "dot-none";
+        }
     }
 
     // =====================================================================
@@ -1333,7 +1725,6 @@ public class DashboardController implements Initializable {
                 }
             }
             poHome.setHeader(firstName(lsName), String.join(" · ", laContext));
-            poHome.showRecent(poRecent.list());
         }
     }
 

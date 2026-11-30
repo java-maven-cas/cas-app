@@ -36,6 +36,18 @@
             <artifactId>cas-po</artifactId>
             <version>0.2-SNAPSHOT</version>
         </dependency>
+        <!-- Purchase Receiving screens (registered through ScreenProvider) -->
+        <dependency>
+            <groupId>ph.com.guanzongroup</groupId>
+            <artifactId>cas-porc</artifactId>
+            <version>0.2-SNAPSHOT</version>
+        </dependency>
+        <!-- Disbursement screens (registered through ScreenProvider) -->
+        <dependency>
+            <groupId>ph.com.guanzongroup</groupId>
+            <artifactId>cas-disb</artifactId>
+            <version>0.2-SNAPSHOT</version>
+        </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-poqt</artifactId>
@@ -44,6 +56,19 @@
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-param</artifactId>
+            <version>0.2-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>ph.com.guanzongroup</groupId>
+            <artifactId>cas-clt</artifactId>
+            <version>0.2-SNAPSHOT</version>
+        </dependency>
+        <!-- payees of accredited suppliers (found by cas-clt through ServiceLoader); payment requests:
+             cas-po's PaymentRequestWriter is implemented in ph.com.guanzongroup.cas.app.bridge with
+             cas-fund's PaymentRequest -->
+        <dependency>
+            <groupId>ph.com.guanzongroup</groupId>
+            <artifactId>cas-fund</artifactId>
             <version>0.2-SNAPSHOT</version>
         </dependency>
         <dependency>

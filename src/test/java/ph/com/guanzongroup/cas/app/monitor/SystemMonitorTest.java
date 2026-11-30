@@ -73,6 +73,10 @@ public class SystemMonitorTest {
         assertEquals("2500000039", loFirst.getMenuCode());
         assertEquals("09", loFirst.getIndustry());
         assertEquals("0001", loFirst.getCategory());
+        //the monitor it belongs to (a screen can claim it: ScreenEntry.withMonitors)
+        assertEquals("M02", loFirst.getMonitorCode());
+        assertEquals("Unapproved PO", loFirst.getMonitorName());
+        assertEquals("", loMonitor.getMonitorCode());
 
         MonitorItem loSecond = loMonitor.getChildren().get(1);
         assertEquals("PO002", loSecond.getName()); //no display name: the transaction number

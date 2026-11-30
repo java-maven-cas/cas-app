@@ -194,6 +194,13 @@ public class Main extends Application {
             }
             System.setProperty(lsKey, lsValue);
         }
+        //cas-app's own settings (cas.monitor.due.soon.days, cas.security.*): every "cas." key, unless
+        //already given on the command line (-D)
+        for (String lsKey : loProps.stringPropertyNames()) {
+            if (lsKey.startsWith("cas.") && System.getProperty(lsKey) == null) {
+                System.setProperty(lsKey, loProps.getProperty(lsKey).trim());
+            }
+        }
         System.setProperty("sys.default.client.token", fsConfig + "/client.token");
         System.setProperty("sys.default.access.token", fsConfig + "/access.token");
         return true;

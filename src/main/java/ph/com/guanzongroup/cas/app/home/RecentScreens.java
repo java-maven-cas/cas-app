@@ -16,7 +16,7 @@ import java.util.prefs.Preferences;
 public class RecentScreens {
 
     private static final Logger LOG = Logger.getLogger(RecentScreens.class.getName());
-    static final int MAX = 6;
+    static final int MAX = 10;
     private static final String KEY = "screens";
 
     private final Preferences poNode;

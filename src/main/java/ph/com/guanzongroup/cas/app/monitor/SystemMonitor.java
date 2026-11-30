@@ -1,5 +1,7 @@
 package ph.com.guanzongroup.cas.app.monitor;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -92,7 +94,7 @@ public class SystemMonitor {
      * Turns processMonitoring's data into items: each monitor with its
      * sub-monitors ("subModule") and pending transactions ("transaction").
      */
-    static List<MonitorItem> toItems(JSONArray faData) {
+    public static List<MonitorItem> toItems(JSONArray faData) {
         List<MonitorItem> laItems = new ArrayList<>();
         if (faData == null) {
             return laItems;
@@ -115,24 +117,52 @@ public class SystemMonitor {
 
             JSONArray laTransactions = (JSONArray) loNode.get("transaction");
             if (laTransactions != null) {
-                for (Object loTx : laTransactions) {
-                    JSONObject loRow = (JSONObject) loTx;
+                for (Object loObj : laTransactions) {
+                    JSONObject loRow = (JSONObject) loObj;
                     String lsTransNo = (String) loRow.get("sTransNox");
                     String lsName = (String) loRow.get("sDisplayNme");
                     String lsTip = (String) loRow.get("sToolTipx");
-                    loGroup.addChild(new MonitorItem(
+                    MonitorItem loTx = new MonitorItem(
                             lsTransNo,
                             lsName != null ? lsName : lsTransNo,
                             lsTip != null ? lsTip : "Transaction",
                             lsMenuCode,
                             (String) loRow.get("sIndstCdx"),
                             (String) loRow.get("sCategrCd"),
-                            true));
+                            true);
+                    loTx.setMonitor(loGroup.getId(), loGroup.getName());
+                    loTx.setDueDate(dueDate(loRow.get("dDueDatex")));
+                    loGroup.addChild(loTx);
                 }
             }
             laItems.add(loGroup);
         }
         return laItems;
+    }
+
+    /**
+     * A transaction's due date from the monitor row: a date, or text
+     * starting with yyyy-MM-dd (as MiscUtil.RS2JSON gives it); null otherwise.
+     */
+    static LocalDate dueDate(Object foValue) {
+        if (foValue instanceof java.sql.Date) {
+            return ((java.sql.Date) foValue).toLocalDate();
+        }
+        if (foValue instanceof java.util.Date) {
+            return new java.sql.Date(((java.util.Date) foValue).getTime()).toLocalDate();
+        }
+        if (foValue instanceof LocalDate) {
+            return (LocalDate) foValue;
+        }
+        String lsValue = foValue == null ? "" : foValue.toString().trim();
+        if (lsValue.length() < 10) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(lsValue.substring(0, 10));
+        } catch (DateTimeParseException ex) {
+            return null;
+        }
     }
 
     /** A monitor with pending transactions: a card on the home page. */
@@ -141,11 +171,23 @@ public class SystemMonitor {
         private final MonitorItem item;
         private final String title;
         private final int count;
+        private int pastDue;
+        private int dueSoon;
 
         Card(MonitorItem foItem, String fsTitle, int fnCount) {
             item = foItem;
             title = fsTitle;
             count = fnCount;
+        }
+
+        /** Its past-due transactions (a red tag on the card). */
+        public int getPastDue() {
+            return pastDue;
+        }
+
+        /** Its transactions due soon (an amber tag on the card). */
+        public int getDueSoon() {
+            return dueSoon;
         }
 
         /** The monitor (group) in the tree. */
@@ -166,9 +208,19 @@ public class SystemMonitor {
 
     /** Every monitor that has pending transactions of its own, in tree order. */
     public static List<Card> cards(List<MonitorItem> faItems) {
+        return cards(faItems, LocalDate.now(), MonitorUrgency.soonDays());
+    }
+
+    /** The cards, with each one's past-due and due-soon counts. */
+    public static List<Card> cards(List<MonitorItem> faItems, LocalDate fdToday, int fnSoonDays) {
         List<Card> laCards = new ArrayList<>();
         for (MonitorItem loItem : faItems) {
             addCards(loItem, laCards);
+        }
+        for (Card loCard : laCards) {
+            int[] laCounts = MonitorUrgency.counts(loCard.item, fdToday, fnSoonDays);
+            loCard.pastDue = laCounts[0];
+            loCard.dueSoon = laCounts[1];
         }
         return laCards;
     }

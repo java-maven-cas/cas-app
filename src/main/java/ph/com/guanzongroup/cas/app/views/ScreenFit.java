@@ -1,5 +1,6 @@
 package ph.com.guanzongroup.cas.app.views;
 
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -37,6 +38,14 @@ public final class ScreenFit {
         loScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         loScroll.setStyle("-fx-background-color: transparent; -fx-background: #FFFFFF; -fx-padding: 0; -fx-background-insets: 0;");
         return loScroll;
+    }
+
+    /** The width a tab's screen was drawn for (0 when the tab does not hold a wrapped screen). */
+    static double designWidth(Node foTabContent) {
+        if (foTabContent instanceof ScrollPane && ((ScrollPane) foTabContent).getContent() instanceof FitPane) {
+            return ((FitPane) ((ScrollPane) foTabContent).getContent()).designWidth();
+        }
+        return 0;
     }
 
     /** Scale for a width: 1 when the screen fits, else width / design width, never below MIN_SCALE. */

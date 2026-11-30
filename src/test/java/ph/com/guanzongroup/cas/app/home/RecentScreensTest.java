@@ -41,14 +41,15 @@ public class RecentScreensTest {
     }
 
     @Test
-    public void keepsAtMostSix() {
-        for (int lnCtr = 0; lnCtr < 9; lnCtr++) {
+    public void keepsAtMostTen() {
+        for (int lnCtr = 0; lnCtr < 14; lnCtr++) {
             recent.record("M" + lnCtr, "Screen\t" + lnCtr, lnCtr);
         }
         List<RecentScreens.Recent> laList = recent.list();
         assertEquals(RecentScreens.MAX, laList.size());
-        assertEquals("M8", laList.get(0).getMenuId());
-        assertEquals("Screen 8", laList.get(0).getTitle()); //a tab in the title can't break the list
+        assertEquals(10, RecentScreens.MAX);
+        assertEquals("M13", laList.get(0).getMenuId());
+        assertEquals("Screen 13", laList.get(0).getTitle()); //a tab in the title can't break the list
     }
 
     @Test

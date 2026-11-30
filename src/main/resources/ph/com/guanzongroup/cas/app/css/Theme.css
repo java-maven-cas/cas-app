@@ -78,11 +78,11 @@
     -fx-min-height: 36;
     -fx-max-height: 36;
     -fx-padding: 0 12 0 12;
-    -fx-cursor: hand;
+    -fx-cursor: default;
     -fx-spacing: 8;
     -fx-alignment: center-left;
 }
-.context-chip:hover { -fx-border-color: -cas-accent; }
+.context-chip:hover { -fx-border-color: #D5D8DD; } /* not clickable: switching is on F12 only */
 .context-dot { -fx-fill: -cas-accent; }
 .context-industry { -fx-font-weight: bold; -fx-text-fill: -cas-text; }
 .context-company { -fx-text-fill: -cas-muted; }
@@ -253,11 +253,17 @@
 .empty-note { -fx-text-fill: -cas-muted; -fx-padding: 6 0 6 0; }
 
 /* ---------- monitor drawer ---------- */
+/* floats on the right, beside the screens (or over one that needs the space) */
+.center-ground { -fx-background-color: -cas-ground; }
 .drawer {
     -fx-background-color: -cas-surface;
-    -fx-border-color: transparent transparent transparent -cas-border;
-    -fx-effect: dropshadow(gaussian, rgba(20, 24, 31, 0.18), 24, 0, -8, 0);
+    -fx-background-radius: 10;
+    -fx-border-color: -cas-border;
+    -fx-border-radius: 10;
+    -fx-padding: 0 0 8 0;
+    -fx-effect: dropshadow(gaussian, rgba(20, 24, 31, 0.14), 18, 0, 0, 4);
 }
+.drawer .monitor-tree, .drawer .monitor-tree .virtual-flow { -fx-background-color: transparent; }
 .drawer-header {
     -fx-padding: 12 12 12 16;
     -fx-border-color: transparent transparent -cas-border transparent;
@@ -376,3 +382,69 @@
 .choice-scroll {
     -fx-border-color: #EEF0F2 transparent #EEF0F2 transparent;
 }
+
+/* ---------- urgent items of the system monitor (past due / due soon) ---------- */
+/* red: past due; amber: due today up to cas.monitor.due.soon.days ahead */
+.badge.badge-calm { -fx-background-color: #5B6370; }
+.icon-button.bell-urgent { -fx-background-color: #FEF3F2; -fx-background-radius: 8; }
+.icon-button.bell-urgent .glyph-icon { -fx-fill: #B42318; }
+
+.urgency-chip {
+    -fx-background-radius: 12;
+    -fx-padding: 2 9 2 9;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.chip-past-due { -fx-background-color: #FEE4E2; -fx-text-fill: #B42318; }
+.chip-due-soon { -fx-background-color: #FEF0C7; -fx-text-fill: #B54708; }
+
+.urgency-dot { -fx-min-width: 8; -fx-min-height: 8; -fx-max-width: 8; -fx-max-height: 8; -fx-background-radius: 4; }
+.dot-past-due { -fx-background-color: #D92D20; }
+.dot-due-soon { -fx-background-color: #F79009; }
+.dot-none { -fx-background-color: #C3C8CF; }
+
+.urgency-bar { -fx-min-width: 4; -fx-max-width: 4; -fx-min-height: 34; -fx-background-radius: 2; }
+.bar-past-due { -fx-background-color: #D92D20; }
+.bar-due-soon { -fx-background-color: #F79009; }
+
+/* home: "Needs attention now" */
+.attention-panel {
+    -fx-background-color: -cas-surface;
+    -fx-border-color: -cas-border -cas-border -cas-border #D92D20;
+    -fx-border-width: 1 1 1 4;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 14 16 10 16;
+}
+.link-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -cas-accent-text;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+    -fx-padding: 6 2 2 2;
+}
+.link-button:hover { -fx-underline: true; }
+.card.card-urgent { -fx-border-color: #F4B4AE; }
+.card.card-urgent:hover { -fx-border-color: #D92D20; }
+
+/* drawer: one list in bands */
+.monitor-tree .tree-cell.monitor-band { -fx-padding: 8 10 8 10; -fx-background-radius: 0; }
+/* the bands do not fold: no arrow */
+.monitor-tree .tree-cell.monitor-band > .tree-disclosure-node { -fx-padding: 0; }
+.monitor-tree .tree-cell.monitor-band > .tree-disclosure-node > .arrow { -fx-padding: 0; -fx-background-color: transparent; }
+.monitor-tree .tree-cell.band-past-due { -fx-background-color: #FEF3F2; -fx-border-color: #FDDCD8 transparent #FDDCD8 transparent; }
+.monitor-tree .tree-cell.band-due-soon { -fx-background-color: #FFFAEB; -fx-border-color: #FEEFC6 transparent #FEEFC6 transparent; }
+.monitor-tree .tree-cell.band-other { -fx-background-color: #F7F8F9; -fx-border-color: #EEF0F2 transparent #EEF0F2 transparent; }
+.band-title { -fx-font-size: 11px; -fx-font-weight: bold; }
+.band-past-due .band-title { -fx-text-fill: #B42318; }
+.band-due-soon .band-title { -fx-text-fill: #B54708; }
+.band-other .band-title { -fx-text-fill: -cas-muted; }
+.band-count { -fx-background-radius: 10; -fx-padding: 0 7 0 7; -fx-font-size: 11px; -fx-font-weight: bold; }
+.band-past-due .band-count { -fx-background-color: #D92D20; -fx-text-fill: white; }
+.band-due-soon .band-count { -fx-background-color: #F79009; -fx-text-fill: white; }
+.band-other .band-count { -fx-background-color: #C3C8CF; -fx-text-fill: -cas-text; }
+.monitor-tx-title { -fx-font-weight: bold; -fx-text-fill: -cas-text; }
+.monitor-tx-note { -fx-font-size: 11px; -fx-text-fill: -cas-muted; }
+.monitor-group-name { -fx-font-weight: bold; -fx-text-fill: -cas-text; }
+.monitor-count { -fx-background-color: #EEF0F2; -fx-background-radius: 10; -fx-padding: 0 7 0 7; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -cas-muted; }
