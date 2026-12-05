@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
-import org.guanzon.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;

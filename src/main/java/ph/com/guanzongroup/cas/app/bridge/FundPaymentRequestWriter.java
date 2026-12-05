@@ -1,6 +1,6 @@
 package ph.com.guanzongroup.cas.app.bridge;
 
-import org.guanzon.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
 import ph.com.guanzongroup.cas.fund.controller.PaymentRequest;
 import ph.com.guanzongroup.cas.fund.services.FundControllers;
 import ph.com.guanzongroup.cas.po.hook.PaymentRequestWriter;

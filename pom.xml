@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>ph.com.guanzongroup</groupId>
     <artifactId>cas-app</artifactId>
-    <version>0.2-SNAPSHOT</version>
+    <version>0.3-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>cas-app</name>
     <description>Computerized Accounting System: the main program. Login, dashboard and menu; opens the screens the modules register.</description>
@@ -16,17 +16,17 @@
     </properties>
 
     <dependencies>
-        <!-- Framework: menu, dialogs and the screen contract (org.guanzon.appdriver.agent.screen) -->
+        <!-- Framework: menu, dialogs and the screen contract (ph.com.guanzongroup.appdriver.agent.screen) -->
         <dependency>
-            <groupId>org.guanzon</groupId>
+            <groupId>ph.com.guanzongroup</groupId>
             <artifactId>appdriver-agent</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Login dialog -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>login</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- Modules: each one registers its screens (META-INF/services). Add a module here
@@ -34,40 +34,40 @@
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-po</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Purchase Receiving screens (registered through ScreenProvider) -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-porc</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Disbursement screens (registered through ScreenProvider) -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-disb</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Sales screens: inquiry, reservation, follow-up, bank application, promos, sales parameters -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-sls</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-poqt</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-param</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-clt</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- payees of accredited suppliers (found by cas-clt through ServiceLoader); payment requests:
              cas-po's PaymentRequestWriter is implemented in ph.com.guanzongroup.cas.app.bridge with
@@ -75,19 +75,19 @@
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-fund</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-security</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- System monitor (right side bar): the pending-transaction monitors, as integsys -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-sysmonitor</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- JavaFX and the libraries the module screens use (optional in the modules,
@@ -170,7 +170,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- java -jar target/cas-app-0.2-SNAPSHOT.jar (with target/lib beside it) -->
+            <!-- java -jar target/cas-app-0.3-SNAPSHOT.jar (with target/lib beside it) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
