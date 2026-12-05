@@ -48,6 +48,12 @@
             <artifactId>cas-disb</artifactId>
             <version>0.2-SNAPSHOT</version>
         </dependency>
+        <!-- Sales screens: inquiry, reservation, follow-up, bank application, promos, sales parameters -->
+        <dependency>
+            <groupId>ph.com.guanzongroup</groupId>
+            <artifactId>cas-sls</artifactId>
+            <version>0.2-SNAPSHOT</version>
+        </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-poqt</artifactId>
@@ -105,6 +111,12 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>2.0.29</version>
+        </dependency>
+        <!-- time picker of the sales Customer Inquiry Follow-Up screen -->
+        <dependency>
+            <groupId>com.jfoenix</groupId>
+            <artifactId>jfoenix</artifactId>
+            <version>8.0.10</version>
         </dependency>
         <dependency>
             <groupId>com.googlecode.json-simple</groupId>

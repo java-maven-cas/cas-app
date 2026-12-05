@@ -160,12 +160,22 @@ public class Main extends Application {
         foStage.show();
     }
 
+    /** Signs the user out (log-out time and the login flag), then closes the connection. */
     private void closeConnection() {
         if (poApp != null) {
+            //appdriver-base marks the user as signed in at logUser (2026-11-30); without logoutUser the
+            //next sign-in of this user is refused ("two stations")
             try {
-                poApp.shutdown();
+                poApp.logoutUser();
             } catch (Exception ex) {
-                LOG.log(Level.FINE, "Shutdown failed.", ex);
+                LOG.log(Level.WARNING, "Logout failed.", ex);
+            }
+            try {
+                if (poApp.getGConnection() != null) {
+                    poApp.getGConnection().close();
+                }
+            } catch (Exception ex) {
+                LOG.log(Level.FINE, "Closing the connection failed.", ex);
             }
             poApp = null;
         }
