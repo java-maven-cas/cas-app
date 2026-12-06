@@ -9,7 +9,6 @@ ph\com\guanzongroup\cas\app\views\DashboardController.class
 ph\com\guanzongroup\cas\app\views\DefaultScreenController.class
 ph\com\guanzongroup\cas\app\views\SelectIndustryCompanyController.class
 ph\com\guanzongroup\cas\app\selection\IndustryCompanyList.class
-ph\com\guanzongroup\cas\app\views\AnimationPreviewManager$1.class
 ph\com\guanzongroup\cas\app\views\DashboardController$3.class
 ph\com\guanzongroup\cas\app\views\MonitorDock.class
 ph\com\guanzongroup\cas\app\utility\FxUtil.class
@@ -35,7 +34,6 @@ ph\com\guanzongroup\cas\app\Main.class
 ph\com\guanzongroup\cas\app\monitor\MonitorViewLog$Source.class
 ph\com\guanzongroup\cas\app\views\DashboardController$1.class
 ph\com\guanzongroup\cas\app\views\ScreenFit.class
-ph\com\guanzongroup\cas\app\monitor\MonitorUrgency$1.class
 ph\com\guanzongroup\cas\app\views\DashboardController$4.class
 ph\com\guanzongroup\cas\app\palette\CommandPalette$Entry.class
 ph\com\guanzongroup\cas\app\views\AnimationPreviewManager$FrameDataPair.class
