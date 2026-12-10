@@ -155,38 +155,83 @@
 .rail-button:selected { -fx-background-color: #3A3128; }
 .rail-button:selected .glyph-icon { -fx-fill: -cas-accent; }
 
-.popout {
-    -fx-background-color: -cas-rail;
-    -fx-padding: 12 10 10 10;
-    -fx-spacing: 8;
-    -fx-effect: dropshadow(gaussian, rgba(20, 24, 31, 0.35), 24, 0, 8, 0);
+/* the menu groups between Home and Help (scrolls when there are many) */
+.rail-divider { -fx-background-color: #3A404A; -fx-min-height: 1; -fx-pref-height: 1; -fx-max-height: 1; -fx-max-width: 28; }
+.rail-scroll, .rail-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.rail-groups { -fx-spacing: 6; -fx-alignment: top-center; -fx-background-color: transparent; }
+
+/* the menu drawer: a card floating over the screens (dimmed by the scrim), or pinned beside them */
+.menu-drawer {
+    -fx-background-color: -cas-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -cas-border;
+    -fx-border-radius: 10;
+    -fx-padding: 0 0 8 0;
+    -fx-spacing: 6;
+    -fx-effect: dropshadow(gaussian, rgba(20, 24, 31, 0.28), 24, 0, 0, 6);
 }
+.menu-drawer.menu-pinned { -fx-effect: dropshadow(gaussian, rgba(20, 24, 31, 0.14), 18, 0, 0, 4); }
+.menu-drawer .icon-button:selected .glyph-icon { -fx-fill: -cas-accent; }
+.menu-scrim { -fx-background-color: rgba(20, 24, 31, 0.25); }
 .popout-filter {
-    -fx-background-color: #2E333C;
+    -fx-background-color: #F2F4F6;
     -fx-background-radius: 6;
-    -fx-text-fill: white;
-    -fx-prompt-text-fill: #AEB4BD;
-    -fx-pref-height: 34;
+    -fx-border-color: -cas-border;
+    -fx-border-radius: 6;
+    -fx-text-fill: -cas-text;
+    -fx-prompt-text-fill: -cas-muted;
+    -fx-pref-height: 32;
 }
-.popout-hint { -fx-text-fill: #9AA1AB; -fx-font-size: 11px; -fx-padding: 0 4 0 4; }
+.popout-filter:focused { -fx-border-color: -cas-accent; }
+.popout-hint { -fx-text-fill: -cas-muted; -fx-font-size: 11px; -fx-padding: 0 12 0 12; }
+
+.menu-recent { -fx-spacing: 0; -fx-border-color: transparent transparent -cas-border transparent; -fx-padding: 0 8 6 8; }
+.menu-section { -fx-text-fill: -cas-muted; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 4 2 4; }
+.menu-link {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-text-fill: -cas-text;
+    -fx-alignment: center-left;
+    -fx-padding: 5 6 5 6;
+    -fx-graphic-text-gap: 8;
+    -fx-cursor: hand;
+    -fx-max-width: Infinity;
+}
+.menu-link .glyph-icon { -fx-fill: -cas-muted; }
+.menu-link.menu-favorite .glyph-icon { -fx-fill: -cas-accent; }
+.menu-link:hover { -fx-background-color: #F2F4F6; }
+/* the star before each menu screen: lit for a favorite, else only while the row is hovered */
+.menu-star-box { -fx-min-width: 18; -fx-pref-width: 18; -fx-cursor: hand; }
+.menu-star { -fx-fill: -cas-muted; -fx-opacity: 0; }
+.menu-tree .tree-cell:hover .menu-star { -fx-opacity: 1; }
+.menu-star-box:hover .menu-star { -fx-fill: -cas-accent; }
+.menu-star.menu-star-on { -fx-fill: -cas-accent; -fx-opacity: 1; }
 
 .menu-tree, .menu-tree .virtual-flow, .menu-tree .clipped-container {
-    -fx-background-color: -cas-rail;
+    -fx-background-color: -cas-surface;
     -fx-background-insets: 0;
-    -fx-padding: 0;
 }
 .menu-tree .tree-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #E6E8EB;
+    -fx-text-fill: -cas-text;
     -fx-padding: 6 8 6 4;
     -fx-cursor: hand;
 }
-.menu-tree .tree-cell.menu-group { -fx-font-weight: bold; -fx-text-fill: white; }
-.menu-tree .tree-cell:hover { -fx-background-color: #2E333C; -fx-background-radius: 6; }
-.menu-tree .tree-cell:selected { -fx-background-color: #3A3128; -fx-background-radius: 6; }
-.menu-tree .tree-cell .tree-disclosure-node .arrow { -fx-background-color: #9AA1AB; }
+.menu-tree .tree-cell.menu-group { -fx-font-weight: bold; }
+.menu-tree .tree-cell:hover { -fx-background-color: #F2F4F6; -fx-background-radius: 6; }
+.menu-tree .tree-cell:selected { -fx-background-color: #ECEEF1; -fx-background-radius: 6; }
+/* the screen on the selected tab */
+.menu-tree .tree-cell.menu-current {
+    -fx-background-color: -cas-accent-tint;
+    -fx-background-radius: 6;
+    -fx-text-fill: -cas-accent-text;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent transparent -cas-accent;
+    -fx-border-width: 0 0 0 3;
+}
+.menu-tree .tree-cell .tree-disclosure-node .arrow { -fx-background-color: -cas-muted; }
 .menu-tree .scroll-bar { -fx-background-color: transparent; }
-.menu-tree .scroll-bar .thumb { -fx-background-color: #4A515C; }
+.menu-tree .scroll-bar .thumb { -fx-background-color: #C9CDD3; }
 
 /* ---------- tabs ---------- */
 .screen-tabs { -fx-background-color: -cas-ground; }

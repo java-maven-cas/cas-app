@@ -1,6 +1,7 @@
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\monitor\MonitorViewLogTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\monitor\SystemMonitorTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\palette\CommandPaletteTest.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\views\MenuDrawerTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\views\ScreenFitTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\monitor\MonitorUrgencyTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\views\MonitorDockTest.java
@@ -10,4 +11,5 @@ D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\monitor\MonitorScheduleTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\views\MonitorBandsTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\bridge\FundPaymentRequestWriterTest.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\home\FavoriteScreensTest.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-app\src\test\java\ph\com\guanzongroup\cas\app\selection\IndustryCompanyListTest.java

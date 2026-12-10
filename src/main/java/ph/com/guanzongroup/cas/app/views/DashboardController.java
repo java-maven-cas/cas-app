@@ -81,6 +81,7 @@ import ph.com.guanzongroup.appdriver.base.MiscUtil;
 import ph.com.guanzongroup.appdriver.base.SQLUtil;
 import ph.com.guanzongroup.appdriver.constant.UserRight;
 import org.json.simple.JSONObject;
+import ph.com.guanzongroup.cas.app.home.FavoriteScreens;
 import ph.com.guanzongroup.cas.app.home.RecentScreens;
 import ph.com.guanzongroup.cas.app.monitor.MonitorItem;
 import ph.com.guanzongroup.cas.app.monitor.MonitorSchedule;
@@ -98,15 +99,22 @@ import ph.com.guanzongroup.cas.app.utility.FxUtil;
  * <p>
  * Layout (css/Theme.css): a top bar (Ctrl+K search box, the industry and
  * company chip, the system monitor bell, the user), an icon rail on the left
- * whose Menu button pops the menu out (as integsys: it closes after picking
- * a screen or clicking outside), the tabs with a fixed Home tab, the system
- * monitor drawer on the right and a status bar.</p>
+ * with the Menu button and one icon per menu group, the tabs with a fixed
+ * Home tab, the system monitor drawer on the right and a status bar.</p>
+ *
+ * <p>
+ * Menu drawer ({@link MenuDrawer}, owner 2026-12-08): a card that floats over
+ * the screens, which are dimmed. The Menu button opens it at every group with
+ * the recent screens on top; a group's icon opens it at that group. As
+ * integsys, it closes after picking a screen or clicking outside, unless the
+ * user pins it beside the screens. The screen on the selected tab is marked
+ * in orange.</p>
  *
  * <p>
  * Menu: same tables and rules as integsys (MenuManager), shown only as far
  * as the user may open it ({@link AccessRights}); a menu item opens the
  * screen a module registers for it ({@link ScreenRegistry}). Administrators
- * and department heads also get Administration &gt; User Access.</p>
+ * and department heads also get Administration &gt; User Manager and Position Access.</p>
  *
  * <p>
  * Home: one card per system monitor with pending transactions (the user's
@@ -133,6 +141,10 @@ public class DashboardController implements Initializable {
     private static final String MODULE = "Computerized Accounting System";
     private static final String HOME_FXML = "/ph/com/guanzongroup/cas/app/views/Home.fxml";
     private static final double MENU_WIDTH = 280;
+    /** Space around the floating menu drawer. */
+    private static final double MENU_GAP = 8;
+    private static final String MENU_HINT = "Esc or click outside to close";
+    private static final String MENU_PINNED_HINT = "Pinned beside the screens: X to close";
     private static final double MONITOR_WIDTH = 340;
     /** Space around the floating monitor pane. */
     private static final double MONITOR_GAP = 8;
@@ -142,6 +154,15 @@ public class DashboardController implements Initializable {
     private static final String USER_ACCESS_KEY = "cas-security.UserAccess";
     private static final String ADMIN_GROUP_ID = "CASAPP-ADM";
     private static final String USER_ACCESS_ID = "CASAPP-UAC";
+    /** Registry key of cas-security's User Manager (the integsys menu object). */
+    private static final String USER_MANAGER_KEY = "ph.com.guanzongroup.integsys.views.UserManagement_Controller";
+    private static final String USER_MANAGER_ID = "CASAPP-UMG";
+    /** Registry key of cas-security's Position Access (position defaults). */
+    private static final String POSITION_ACCESS_KEY = "cas-security.PositionAccess";
+    private static final String POSITION_ACCESS_ID = "CASAPP-PAC";
+    /** Registry key of cas-security's Menu Maintenance (system administrators only). */
+    private static final String MENU_MAINTENANCE_KEY = "cas-security.MenuMaintenance";
+    private static final String MENU_MAINTENANCE_ID = "CASAPP-MNU";
     /** Method a screen may have to load a transaction picked in the monitor (integsys convention). */
     static final String MONITOR_RETRIEVE = "retrieveBySystemMonitor";
 
@@ -160,6 +181,8 @@ public class DashboardController implements Initializable {
     private final Map<Tab, TreeNode> tabNodes = new HashMap<>();
     private final CommandPalette poPalette = new CommandPalette();
     private RecentScreens poRecent;
+    /** Screens the user starred in the menu drawer (this computer). */
+    private FavoriteScreens poFavorites;
     private SystemMonitor.Result poMonitor;
     private Timeline poMonitorTimer;
     /** The user wants the monitor beside the screens (bell on, X off; kept per user). */
@@ -176,6 +199,12 @@ public class DashboardController implements Initializable {
     private Timeline poClock;
     private Tab poHomeTab;
     private HomeController poHome;
+    /** The group the menu drawer shows; null: every group. */
+    private String psMenuGroup;
+    /** The menu drawer stays beside the screens (kept per user). */
+    private boolean pbMenuPinned;
+    /** The rail's group icons by menu code. */
+    private final Map<String, ToggleButton> railButtons = new HashMap<>();
 
     @FXML
     private AnchorPane MainAnchor, centerPane;
@@ -207,6 +236,18 @@ public class DashboardController implements Initializable {
     private TreeView<MonitorItem> tvRightSideBar;
     @FXML
     private ListView<PaletteItem> lvPalette;
+    @FXML
+    private VBox railGroups, railAdmin, boxRecent;
+    @FXML
+    private javafx.scene.control.ScrollPane spRailGroups;
+    @FXML
+    private Region menuScrim;
+    @FXML
+    private Label lblMenuTitle, lblMenuHint;
+    @FXML
+    private ToggleButton btnPinMenu;
+    @FXML
+    private Button btnCloseMenu;
 
     // =====================================================================
     // Set by Main before the FXML is loaded
@@ -243,6 +284,7 @@ public class DashboardController implements Initializable {
             psCompanyID = nvl(System.getProperty("user.selected.company"));
         }
         poRecent = RecentScreens.forUser(oApp.getUserID());
+        poFavorites = FavoriteScreens.forUser(oApp.getUserID());
 
         initTabPane();
         initHome();
@@ -254,6 +296,7 @@ public class DashboardController implements Initializable {
 
         loadUserInfo();
         loadMenu();
+        restoreMenuPin();
         startClock();
         lblVersion.setText("CAS " + psVersion);
         FxUtil.checkIfFolderExists(new JSONObject(), System.getProperty("sys.default.path.temp") + "/Attachments//");
@@ -386,7 +429,7 @@ public class DashboardController implements Initializable {
             if (paletteOverlay.isVisible()) {
                 e.consume();
                 closePalette();
-            } else if (anchorLeftSideBarMenu.isVisible()) {
+            } else if (anchorLeftSideBarMenu.isVisible() && !pbMenuPinned) {
                 e.consume();
                 closeMenu();
             } else if (anchorRightSideBarMenu.isVisible() && !pbMonitorDocked) {
@@ -397,10 +440,23 @@ public class DashboardController implements Initializable {
     }
 
     // =====================================================================
-    // Pop-out menu (same tables and rules as integsys)
+    // Menu drawer (same tables and rules as integsys)
     // =====================================================================
     private void initMenu() {
         anchorLeftSideBarMenu.setVisible(false);
+        menuScrim.setVisible(false);
+        menuScrim.setOnMousePressed(e -> closeMenu()); //the scrim takes the click: the screen under it is not touched
+        btnCloseMenu.setOnAction(e -> {
+            setMenuPinned(false);
+            closeMenu();
+        });
+        btnCloseMenu.setTooltip(new Tooltip("Close the menu (Esc)"));
+        btnPinMenu.setOnAction(e -> setMenuPinned(btnPinMenu.isSelected()));
+        btnPinMenu.setTooltip(new Tooltip("Keep the menu beside the screens"));
+        btnPinMenu.setFocusTraversable(false);
+        btnCloseMenu.setFocusTraversable(false);
+        //the screen on the selected tab is marked in the menu
+        tabpane.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> tvLeftSideBar.refresh());
         setTreeViewStyle(tvLeftSideBar);
         tvLeftSideBar.setOnKeyPressed(e -> {
             TreeItem<TreeNode> loItem = tvLeftSideBar.getSelectionModel().getSelectedItem();
@@ -409,7 +465,10 @@ public class DashboardController implements Initializable {
                 e.consume();
             }
         });
-        txtMenuFilter.textProperty().addListener((obs, oldText, newText) -> showMenuTree(newText));
+        txtMenuFilter.textProperty().addListener((obs, oldText, newText) -> {
+            showMenuTree(newText);
+            showRecent();
+        });
         txtMenuFilter.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.DOWN || e.getCode() == KeyCode.ENTER) {
                 tvLeftSideBar.requestFocus();
@@ -426,31 +485,204 @@ public class DashboardController implements Initializable {
         toggleMenu();
     }
 
+    /** The Menu button and Ctrl+M: the drawer at every group. */
     private void toggleMenu() {
-        if (anchorLeftSideBarMenu.isVisible()) {
+        openMenuAt(null);
+    }
+
+    /**
+     * Opens the drawer at one group (null: every group, with the recent
+     * screens). The button of the group already shown closes it, pinned or not.
+     */
+    private void openMenuAt(String fsGroupId) {
+        if (anchorLeftSideBarMenu.isVisible() && java.util.Objects.equals(psMenuGroup, fsGroupId)) {
+            setMenuPinned(false);
             closeMenu();
             return;
         }
-        closeMonitor();
+        if (!pbMenuPinned) {
+            closeMonitor();
+        }
         if (menuRoots.isEmpty()) {
             loadMenu();
         }
         if (menuRoots.isEmpty()) {
-            btnMenu.setSelected(false);
+            markRail();
             ShowMessageFX.Warning(null, MODULE, "No menus available");
             return;
         }
-        btnMenu.setSelected(true);
+        TreeNode loGroup = fsGroupId == null ? null : menuById.get(fsGroupId);
+        psMenuGroup = loGroup == null ? null : fsGroupId;
+        lblMenuTitle.setText(loGroup == null ? "Menu" : nvl(loGroup.getName()));
+        boolean lbOpening = !anchorLeftSideBarMenu.isVisible();
         txtMenuFilter.clear();
-        slide(anchorLeftSideBarMenu, -MENU_WIDTH, true);
+        showMenuTree("");
+        showRecent();
+        if (lbOpening) {
+            menuScrim.setVisible(!pbMenuPinned);
+            slide(anchorLeftSideBarMenu, -(MENU_WIDTH + MENU_GAP), true);
+        }
+        markRail();
         txtMenuFilter.requestFocus();
     }
 
+    /** Closes the floating drawer; a pinned one stays beside the screens. */
     private void closeMenu() {
-        btnMenu.setSelected(false);
-        if (anchorLeftSideBarMenu.isVisible()) {
-            slide(anchorLeftSideBarMenu, -MENU_WIDTH, false);
+        if (pbMenuPinned) {
+            return;
         }
+        menuScrim.setVisible(false);
+        if (anchorLeftSideBarMenu.isVisible()) {
+            slide(anchorLeftSideBarMenu, -(MENU_WIDTH + MENU_GAP), false);
+        }
+        psMenuGroup = null;
+        markRail(false);
+    }
+
+    /** Pinned: the screens move over for the drawer and it stays after a pick. */
+    private void setMenuPinned(boolean fbPinned) {
+        if (pbMenuPinned != fbPinned) {
+            pbMenuPinned = fbPinned;
+            MenuDrawer.setPinned(oApp.getUserID(), fbPinned);
+        }
+        btnPinMenu.setSelected(fbPinned);
+        AnchorPane.setLeftAnchor(workingSpace, fbPinned ? MENU_WIDTH + MENU_GAP * 2 : 0.0);
+        anchorLeftSideBarMenu.getStyleClass().remove("menu-pinned");
+        if (fbPinned) {
+            anchorLeftSideBarMenu.getStyleClass().add("menu-pinned");
+        }
+        menuScrim.setVisible(!fbPinned && anchorLeftSideBarMenu.isVisible());
+        lblMenuHint.setText(fbPinned ? MENU_PINNED_HINT : MENU_HINT);
+        updateMonitorDock(); //less room for the monitor beside a pinned menu
+    }
+
+    /** At sign-in: the drawer the user pinned last time. */
+    private void restoreMenuPin() {
+        if (MenuDrawer.isPinned(oApp.getUserID()) && !menuRoots.isEmpty()) {
+            openMenuAt(null);
+            setMenuPinned(true);
+        }
+    }
+
+    private void markRail() {
+        markRail(anchorLeftSideBarMenu.isVisible());
+    }
+
+    /** The Menu button or the group icon of the drawer shown is lit. */
+    private void markRail(boolean fbOpen) {
+        btnMenu.setSelected(fbOpen && psMenuGroup == null);
+        for (Map.Entry<String, ToggleButton> loEntry : railButtons.entrySet()) {
+            loEntry.getValue().setSelected(fbOpen && loEntry.getKey().equals(psMenuGroup));
+        }
+    }
+
+    /** One rail icon per top-level group the user may open something in; Administration at the bottom. */
+    private void buildRail() {
+        railGroups.getChildren().clear();
+        railAdmin.getChildren().clear();
+        railButtons.clear();
+        for (TreeNode loNode : menuRoots) {
+            if (buildTree(loNode, "") == null) {
+                continue; //nothing in it for this user
+            }
+            String lsId = loNode.getId();
+            ToggleButton loButton = new ToggleButton();
+            loButton.getStyleClass().add("rail-button");
+            loButton.setMnemonicParsing(false);
+            loButton.setFocusTraversable(false);
+            FontAwesomeIconView loIcon = new FontAwesomeIconView(MenuDrawer.groupIcon(loNode.getName()));
+            loIcon.setGlyphSize(17);
+            loButton.setGraphic(loIcon);
+            loButton.setTooltip(new Tooltip(nvl(loNode.getName())));
+            if (isEmpty(loNode.getCommandType())) {
+                loButton.setOnAction(e -> openMenuAt(lsId));
+            } else {
+                //a screen at the top of the menu: the icon opens it
+                loButton.setOnAction(e -> {
+                    loButton.setSelected(false);
+                    if (loNode.getAction() != null) {
+                        loNode.getAction().run();
+                    }
+                });
+            }
+            railButtons.put(lsId, loButton);
+            (ADMIN_GROUP_ID.equals(lsId) ? railAdmin : railGroups).getChildren().add(loButton);
+        }
+        markRail();
+    }
+
+    /**
+     * The favorites, then the recent screens, still in this menu, on top of
+     * the whole menu (not at a group, not while searching).
+     */
+    private void showRecent() {
+        boxRecent.getChildren().clear();
+        if (psMenuGroup == null && nvl(txtMenuFilter.getText()).trim().isEmpty()) {
+            List<FavoriteScreens.Favorite> laFavorites = MenuDrawer.firstInMenu(poFavorites.list(),
+                    FavoriteScreens.Favorite::getMenuId, this::canOpenMenuItem, Integer.MAX_VALUE);
+            if (!laFavorites.isEmpty()) {
+                addMenuSection("Favorites");
+                for (FavoriteScreens.Favorite loFavorite : laFavorites) {
+                    Button loLink = addMenuLink(FontAwesomeIcon.STAR, loFavorite.getMenuId(), loFavorite.getTitle());
+                    loLink.getStyleClass().add("menu-favorite");
+                    MenuItem loRemove = new MenuItem("Remove from Favorites");
+                    loRemove.setOnAction(e -> toggleFavorite(loFavorite.getMenuId(), loFavorite.getTitle()));
+                    loLink.setContextMenu(new ContextMenu(loRemove));
+                }
+            }
+            List<RecentScreens.Recent> laRecent = MenuDrawer.recentInMenu(poRecent.list(), this::canOpenMenuItem, MenuDrawer.RECENT_SHOWN);
+            if (!laRecent.isEmpty()) {
+                addMenuSection("Recent");
+                for (RecentScreens.Recent loRecent : laRecent) {
+                    addMenuLink(FontAwesomeIcon.HISTORY, loRecent.getMenuId(), loRecent.getTitle());
+                }
+            }
+        }
+        boolean lbShow = !boxRecent.getChildren().isEmpty();
+        boxRecent.setVisible(lbShow);
+        boxRecent.setManaged(lbShow);
+    }
+
+    private void addMenuSection(String fsTitle) {
+        Label loTitle = new Label(fsTitle);
+        loTitle.getStyleClass().add("menu-section");
+        boxRecent.getChildren().add(loTitle);
+    }
+
+    private Button addMenuLink(FontAwesomeIcon foIcon, String fsMenuId, String fsTitle) {
+        Button loLink = new Button(fsTitle);
+        loLink.getStyleClass().add("menu-link");
+        loLink.setMnemonicParsing(false);
+        loLink.setFocusTraversable(false);
+        loLink.setMaxWidth(Double.MAX_VALUE);
+        FontAwesomeIconView loIcon = new FontAwesomeIconView(foIcon);
+        loIcon.setGlyphSize(12);
+        loLink.setGraphic(loIcon);
+        loLink.setOnAction(e -> openMenuItem(fsMenuId, fsTitle));
+        boxRecent.getChildren().add(loLink);
+        return loLink;
+    }
+
+    /** The star of a menu screen: adds it to the favorites or takes it out. */
+    private void toggleFavorite(String fsMenuId, String fsTitle) {
+        if (!poFavorites.toggle(fsMenuId, fsTitle)) {
+            ShowMessageFX.Information(null, MODULE, "You can keep up to " + FavoriteScreens.MAX + " favorites.\n\nUnstar one first.");
+            return;
+        }
+        tvLeftSideBar.refresh();
+        showRecent();
+    }
+
+    /** True when the user may open this menu item now (as {@link #openMenuItem}). */
+    private boolean canOpenMenuItem(String fsMenuId) {
+        TreeNode loNode = menuById.get(fsMenuId);
+        return loNode != null && allowedMenuIds.contains(fsMenuId) && loNode.getAction() != null;
+    }
+
+    /** The menu item of the selected tab, marked in the drawer. */
+    private TreeNode currentMenuNode() {
+        Tab loTab = tabpane.getSelectionModel().getSelectedItem();
+        return loTab == null ? null : tabNodes.get(loTab);
     }
 
     /** Slides a side panel in (fbOpen) or out; fnFrom: its hidden offset (negative: left). */
@@ -485,17 +717,24 @@ public class DashboardController implements Initializable {
             LOG.log(Level.SEVERE, "Unable to load the menu.", ex);
             ShowMessageFX.Error(MiscUtil.getException(ex), MODULE, "Unable to load the menu.");
         }
+        buildRail();
         showMenuTree(txtMenuFilter.getText());
     }
 
-    /** The menu tree; with a filter, only the items whose name has it (and their groups, expanded). */
+    /**
+     * The menu tree: the drawer's group (its subgroups open), or every group.
+     * With a filter, the items of every group whose name has it (and their
+     * groups, expanded).
+     */
     private void showMenuTree(String fsFilter) {
         String lsFilter = nvl(fsFilter).trim().toLowerCase(Locale.ROOT);
         TreeItem<TreeNode> loRoot = new TreeItem<>(new TreeNode("2500000000", null, "Menu", "Root menu",
                 null, null, null, null));
-        for (TreeNode loNode : menuRoots) {
+        TreeNode loGroup = psMenuGroup == null || !lsFilter.isEmpty() ? null : menuById.get(psMenuGroup);
+        for (TreeNode loNode : loGroup == null ? menuRoots : loGroup.getChildren()) {
             TreeItem<TreeNode> loItem = buildTree(loNode, lsFilter);
             if (loItem != null) {
+                loItem.setExpanded(loGroup != null || !lsFilter.isEmpty());
                 loRoot.getChildren().add(loItem);
             }
         }
@@ -503,22 +742,50 @@ public class DashboardController implements Initializable {
         tvLeftSideBar.setShowRoot(false);
     }
 
-    /** Administration &gt; User Access, for system administrators and department heads. */
+    /**
+     * Administration &gt; User Manager and Position Access, for system administrators
+     * and department heads. User Manager also stays where its menu rows put it
+     * (Parameter), for the users those rows allow. A user's access is set on User
+     * Manager's Access tab (User Access merged in, owner 2026-12-08); position
+     * defaults in Position Access. Without them (older cas-security) the old User
+     * Access item is shown.
+     */
     private void addAdministration(List<TreeNode> faRoots) {
-        if (!AccessRights.of(oApp).canManageAccess() || ScreenRegistry.find(USER_ACCESS_KEY) == null) {
+        if (!AccessRights.of(oApp).canManageAccess()) {
             return;
         }
         TreeNode loGroup = new TreeNode(ADMIN_GROUP_ID, "", "Administration", "Administration",
                 "", "", "", "", psIndustryID, "");
-        TreeNode loAccess = new TreeNode(USER_ACCESS_ID, ADMIN_GROUP_ID, "User Access", "User Access",
-                USER_ACCESS_KEY, "JAVA", "", USER_ACCESS_KEY, psIndustryID, "");
-        loAccess.setAction(() -> openForm(loAccess));
-        loGroup.addChild(loAccess);
+        //owner's request 2026-12-08: create users from Administration too
+        addAdministrationItem(loGroup, USER_MANAGER_ID, "User Manager", USER_MANAGER_KEY);
+        if (ScreenRegistry.find(POSITION_ACCESS_KEY) != null) {
+            addAdministrationItem(loGroup, POSITION_ACCESS_ID, "Position Access", POSITION_ACCESS_KEY);
+        } else {
+            addAdministrationItem(loGroup, USER_ACCESS_ID, "User Access", USER_ACCESS_KEY);
+        }
+        //owner's request 2026-12-08: the menu itself; it changes what everyone sees, so administrators only
+        if (AccessRights.of(oApp).isSystemAdmin()) {
+            addAdministrationItem(loGroup, MENU_MAINTENANCE_ID, "Menu Maintenance", MENU_MAINTENANCE_KEY);
+        }
+        if (loGroup.getChildren().isEmpty()) {
+            return; //cas-security is not on the classpath
+        }
         allowedMenuIds.add(ADMIN_GROUP_ID);
-        allowedMenuIds.add(USER_ACCESS_ID);
         menuById.put(ADMIN_GROUP_ID, loGroup);
-        menuById.put(USER_ACCESS_ID, loAccess);
         faRoots.add(loGroup);
+    }
+
+    /** One Administration item, only when a module registers its screen. */
+    private void addAdministrationItem(TreeNode foGroup, String fsId, String fsName, String fsKey) {
+        if (ScreenRegistry.find(fsKey) == null) {
+            return;
+        }
+        TreeNode loItem = new TreeNode(fsId, ADMIN_GROUP_ID, fsName, fsName,
+                fsKey, "JAVA", "", fsKey, psIndustryID, "");
+        loItem.setAction(() -> openForm(loItem));
+        foGroup.addChild(loItem);
+        allowedMenuIds.add(fsId);
+        menuById.put(fsId, loItem);
     }
 
     /** A command shows when the user may run it (and matches the filter); a group when it has a visible child. */
@@ -680,7 +947,7 @@ public class DashboardController implements Initializable {
             @Override
             protected void updateItem(TreeNode item, boolean empty) {
                 super.updateItem(item, empty);
-                getStyleClass().remove("menu-group");
+                getStyleClass().removeAll("menu-group", "menu-current");
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
@@ -692,6 +959,11 @@ public class DashboardController implements Initializable {
                 setGraphic(null);
                 if (DashboardController.isEmpty(item.getCommandType())) {
                     getStyleClass().add("menu-group");
+                } else {
+                    if (item == currentMenuNode()) {
+                        getStyleClass().add("menu-current");
+                    }
+                    setGraphic(favoriteStar(item));
                 }
                 setTooltip(DashboardController.isEmpty(item.getDescription()) ? null : new Tooltip(item.getDescription()));
                 setOnMouseClicked(event -> {
@@ -702,6 +974,25 @@ public class DashboardController implements Initializable {
                 });
             }
         });
+    }
+
+    /** A menu screen's star: lit when it is a favorite, else shown on hover; a click stars or unstars it. */
+    private Node favoriteStar(TreeNode foItem) {
+        boolean lbFavorite = poFavorites.contains(foItem.getId());
+        FontAwesomeIconView loStar = new FontAwesomeIconView(lbFavorite ? FontAwesomeIcon.STAR : FontAwesomeIcon.STAR_ALT);
+        loStar.setGlyphSize(12);
+        loStar.getStyleClass().add("menu-star");
+        if (lbFavorite) {
+            loStar.getStyleClass().add("menu-star-on");
+        }
+        StackPane loBox = new StackPane(loStar); //a wider target than the glyph
+        loBox.getStyleClass().add("menu-star-box");
+        Tooltip.install(loBox, new Tooltip(lbFavorite ? "Remove from Favorites" : "Add to Favorites"));
+        loBox.setOnMouseClicked(e -> {
+            e.consume(); //the star does not open the screen
+            toggleFavorite(foItem.getId(), foItem.getDescription());
+        });
+        return loBox;
     }
 
     // =====================================================================
@@ -727,9 +1018,16 @@ public class DashboardController implements Initializable {
             }
         }
         tabpane.getSelectionModel().select(loTab);
-        anchorLeftSideBarMenu.setVisible(false); //as integsys: the menu goes away at once
-        btnMenu.setSelected(false);
+        if (!pbMenuPinned) {
+            //as integsys: the menu goes away at once (a pinned one stays beside the screens)
+            anchorLeftSideBarMenu.setVisible(false);
+            menuScrim.setVisible(false);
+            psMenuGroup = null;
+            markRail(false);
+        }
         poRecent.record(foNode.getId(), foNode.getDescription());
+        tvLeftSideBar.refresh(); //mark the screen picked
+        showRecent();
         return loTab;
     }
 
@@ -1263,7 +1561,8 @@ public class DashboardController implements Initializable {
     private void updateMonitorDock() {
         Tab loTab = tabpane.getSelectionModel().getSelectedItem();
         double lnDesign = loTab == null || loTab == poHomeTab ? 0 : ScreenFit.designWidth(loTab.getContent());
-        boolean lbDock = pbMonitorPinned && MonitorDock.fits(centerPane.getWidth(), lnDesign, MONITOR_WIDTH + MONITOR_GAP * 2);
+        double lnMenuSpace = pbMenuPinned ? MENU_WIDTH + MENU_GAP * 2 : 0; //a pinned menu takes its share first
+        boolean lbDock = pbMonitorPinned && MonitorDock.fits(centerPane.getWidth() - lnMenuSpace, lnDesign, MONITOR_WIDTH + MONITOR_GAP * 2);
         if (lbDock == pbMonitorDocked) {
             return;
         }

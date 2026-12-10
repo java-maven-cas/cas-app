@@ -5,7 +5,6 @@ ph\com\guanzongroup\cas\app\utility\FxUtil$1.class
 ph\com\guanzongroup\cas\app\home\RecentScreens$Recent.class
 ph\com\guanzongroup\cas\app\monitor\MonitorUrgency.class
 ph\com\guanzongroup\cas\app\palette\CommandPalette.class
-ph\com\guanzongroup\cas\app\views\DashboardController.class
 ph\com\guanzongroup\cas\app\views\DefaultScreenController.class
 ph\com\guanzongroup\cas\app\views\SelectIndustryCompanyController.class
 ph\com\guanzongroup\cas\app\selection\IndustryCompanyList.class
