@@ -1,4 +1,5 @@
 ph\com\guanzongroup\cas\app\monitor\SystemMonitorTest$1.class
+ph\com\guanzongroup\cas\app\views\MenuDrawerTest.class
 ph\com\guanzongroup\cas\app\palette\CommandPaletteTest.class
 ph\com\guanzongroup\cas\app\views\MonitorDockTest.class
 ph\com\guanzongroup\cas\app\views\RetrieveInScreenTest$Supported.class
@@ -13,4 +14,5 @@ ph\com\guanzongroup\cas\app\monitor\MonitorViewLogTest.class
 ph\com\guanzongroup\cas\app\views\ScreenFitTest.class
 ph\com\guanzongroup\cas\app\selection\IndustryCompanyListTest.class
 ph\com\guanzongroup\cas\app\views\DashboardNamesTest.class
+ph\com\guanzongroup\cas\app\home\FavoriteScreensTest.class
 ph\com\guanzongroup\cas\app\monitor\MonitorUrgencyTest.class
