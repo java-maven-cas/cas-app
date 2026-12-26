@@ -3,6 +3,7 @@ ph\com\guanzongroup\cas\app\views\MenuDrawerTest.class
 ph\com\guanzongroup\cas\app\palette\CommandPaletteTest.class
 ph\com\guanzongroup\cas\app\views\MonitorDockTest.class
 ph\com\guanzongroup\cas\app\views\RetrieveInScreenTest$Supported.class
+ph\com\guanzongroup\cas\app\SameStationLoginTest.class
 ph\com\guanzongroup\cas\app\views\RetrieveInScreenTest.class
 ph\com\guanzongroup\cas\app\views\MonitorBandsTest.class
 ph\com\guanzongroup\cas\app\bridge\FundPaymentRequestWriterTest.class

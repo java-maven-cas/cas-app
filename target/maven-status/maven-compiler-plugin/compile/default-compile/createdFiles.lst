@@ -38,6 +38,7 @@ ph\com\guanzongroup\cas\app\views\DashboardController$1.class
 ph\com\guanzongroup\cas\app\views\ScreenFit.class
 ph\com\guanzongroup\cas\app\home\FavoriteScreens.class
 ph\com\guanzongroup\cas\app\views\DashboardController$4.class
+ph\com\guanzongroup\cas\app\SameStationLogin.class
 ph\com\guanzongroup\cas\app\home\FavoriteScreens$Favorite.class
 ph\com\guanzongroup\cas\app\palette\CommandPalette$Entry.class
 ph\com\guanzongroup\cas\app\views\AnimationPreviewManager$FrameDataPair.class
