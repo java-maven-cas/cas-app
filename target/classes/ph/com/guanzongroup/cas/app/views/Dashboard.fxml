@@ -7,6 +7,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
@@ -146,7 +147,14 @@
                                         <FontAwesomeIconView glyphName="HOME" size="19" />
                                     </graphic>
                                 </Button>
-                                <Region VBox.vgrow="ALWAYS" />
+                                <!-- one icon per menu group (built from the user's menu); Administration at the bottom -->
+                                <Region styleClass="rail-divider" />
+                                <ScrollPane fx:id="spRailGroups" fitToWidth="true" hbarPolicy="NEVER" styleClass="rail-scroll" vbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="railGroups" styleClass="rail-groups" />
+                                    </content>
+                                </ScrollPane>
+                                <VBox fx:id="railAdmin" styleClass="rail-groups" />
                                 <ToggleButton fx:id="btnHelp" mnemonicParsing="false" onAction="#switchHelp" styleClass="rail-button">
                                     <graphic>
                                         <FontAwesomeIconView glyphName="QUESTION_CIRCLE" size="18" />
@@ -168,11 +176,39 @@
                                         <TabPane fx:id="tabpane" styleClass="screen-tabs" tabClosingPolicy="SELECTED_TAB" />
                                     </children>
                                 </StackPane>
-                                <VBox fx:id="anchorLeftSideBarMenu" prefWidth="280.0" styleClass="popout" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                <!-- dims the screens while the menu floats over them; a click closes the menu -->
+                                <Region fx:id="menuScrim" styleClass="menu-scrim" visible="false" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
+                                <!-- the menu drawer: floats over the screens, or pinned beside them -->
+                                <VBox fx:id="anchorLeftSideBarMenu" prefWidth="280.0" styleClass="menu-drawer" AnchorPane.bottomAnchor="8.0" AnchorPane.leftAnchor="8.0" AnchorPane.topAnchor="8.0">
                                     <children>
-                                        <TextField fx:id="txtMenuFilter" promptText="Filter menu" styleClass="popout-filter" />
-                                        <TreeView fx:id="tvLeftSideBar" showRoot="false" styleClass="menu-tree" VBox.vgrow="ALWAYS" />
-                                        <Label styleClass="popout-hint" text="Esc or click outside to close" />
+                                        <HBox styleClass="drawer-header">
+                                            <children>
+                                                <Label fx:id="lblMenuTitle" styleClass="drawer-title" text="Menu" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <ToggleButton fx:id="btnPinMenu" mnemonicParsing="false" styleClass="icon-button">
+                                                    <graphic>
+                                                        <FontAwesomeIconView glyphName="THUMB_TACK" size="15" />
+                                                    </graphic>
+                                                </ToggleButton>
+                                                <Button fx:id="btnCloseMenu" mnemonicParsing="false" styleClass="icon-button">
+                                                    <graphic>
+                                                        <FontAwesomeIconView glyphName="TIMES" size="15" />
+                                                    </graphic>
+                                                </Button>
+                                            </children>
+                                        </HBox>
+                                        <TextField fx:id="txtMenuFilter" promptText="Search the menu" styleClass="popout-filter">
+                                            <VBox.margin>
+                                                <Insets left="10.0" right="10.0" top="4.0" />
+                                            </VBox.margin>
+                                        </TextField>
+                                        <VBox fx:id="boxRecent" styleClass="menu-recent" />
+                                        <TreeView fx:id="tvLeftSideBar" showRoot="false" styleClass="menu-tree" VBox.vgrow="ALWAYS">
+                                            <VBox.margin>
+                                                <Insets left="6.0" right="6.0" />
+                                            </VBox.margin>
+                                        </TreeView>
+                                        <Label fx:id="lblMenuHint" styleClass="popout-hint" text="Esc or click outside to close" />
                                     </children>
                                 </VBox>
                                 <VBox fx:id="anchorRightSideBarMenu" prefWidth="340.0" styleClass="drawer" AnchorPane.bottomAnchor="8.0" AnchorPane.rightAnchor="8.0" AnchorPane.topAnchor="8.0">

@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import java.sql.ResultSet;
 import java.util.Arrays;
 import java.util.List;
-import org.guanzon.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

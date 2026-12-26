@@ -16,11 +16,11 @@ import javafx.scene.image.Image;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import org.guanzon.appdriver.agent.ShowMessageFX;
-import org.guanzon.appdriver.agent.screen.ScreenEntry;
-import org.guanzon.appdriver.agent.screen.ScreenRegistry;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.base.MiscUtil;
+import ph.com.guanzongroup.appdriver.agent.ShowMessageFX;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenEntry;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenRegistry;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.MiscUtil;
 import ph.com.guanzongroup.cas.app.views.DashboardController;
 import ph.com.guanzongroup.login.LoginDialog;
 import ph.com.guanzongroup.login.LoginResult;
@@ -114,7 +114,13 @@ public class Main extends Application {
 
             try {
                 GRiderCAS loApp = new GRiderCAS(loResult.getProductId());
-                if (!loApp.logUser(loResult.getProductId(), loResult.getUserId())) {
+                boolean lbLogged = loApp.logUser(loResult.getProductId(), loResult.getUserId());
+                //still marked as logged in by this same PC (crash, End task, shutdown): let the user back in
+                //(owner 2026-12-24); a login left by another PC is still refused
+                if (!lbLogged && SameStationLogin.reclaim(loApp, loResult.getUserId(), MiscUtil.getPCName())) {
+                    lbLogged = loApp.logUser(loResult.getProductId(), loResult.getUserId());
+                }
+                if (!lbLogged) {
                     ShowMessageFX.Warning(loApp.getMessage(), TITLE, "Unable to sign in.");
                     continue;
                 }

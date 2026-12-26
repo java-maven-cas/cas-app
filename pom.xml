@@ -3,30 +3,29 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>ph.com.guanzongroup</groupId>
     <artifactId>cas-app</artifactId>
-    <version>0.2-SNAPSHOT</version>
+    <version>0.3-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>cas-app</name>
     <description>Computerized Accounting System: the main program. Login, dashboard and menu; opens the screens the modules register.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
-        <exec.mainClass>ph.com.guanzongroup.cas.app.Main</exec.mainClass>
+        <maven.compiler.release>21</maven.compiler.release>
+        <exec.mainClass>ph.com.guanzongroup.cas.app.Launcher</exec.mainClass>
     </properties>
 
     <dependencies>
-        <!-- Framework: menu, dialogs and the screen contract (org.guanzon.appdriver.agent.screen) -->
+        <!-- Framework: menu, dialogs and the screen contract (ph.com.guanzongroup.appdriver.agent.screen) -->
         <dependency>
-            <groupId>org.guanzon</groupId>
+            <groupId>ph.com.guanzongroup</groupId>
             <artifactId>appdriver-agent</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Login dialog -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>login</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- Modules: each one registers its screens (META-INF/services). Add a module here
@@ -34,40 +33,40 @@
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-po</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Purchase Receiving screens (registered through ScreenProvider) -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-porc</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Disbursement screens (registered through ScreenProvider) -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-disb</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- Sales screens: inquiry, reservation, follow-up, bank application, promos, sales parameters -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-sls</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-poqt</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-param</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-clt</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <!-- payees of accredited suppliers (found by cas-clt through ServiceLoader); payment requests:
              cas-po's PaymentRequestWriter is implemented in ph.com.guanzongroup.cas.app.bridge with
@@ -75,19 +74,19 @@
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-fund</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-security</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- System monitor (right side bar): the pending-transaction monitors, as integsys -->
         <dependency>
             <groupId>ph.com.guanzongroup</groupId>
             <artifactId>cas-sysmonitor</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- JavaFX and the libraries the module screens use (optional in the modules,
@@ -95,17 +94,22 @@
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>11</version>
+            <version>21.0.5</version>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <version>11</version>
+            <version>21.0.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-swing</artifactId>
+            <version>21.0.5</version>
         </dependency>
         <dependency>
             <groupId>de.jensd</groupId>
-            <artifactId>fontawesomefx</artifactId>
-            <version>8.9</version>
+            <artifactId>fontawesomefx-fontawesome</artifactId>
+            <version>4.7.0-9.1.2</version>
         </dependency>
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
@@ -116,7 +120,7 @@
         <dependency>
             <groupId>com.jfoenix</groupId>
             <artifactId>jfoenix</artifactId>
-            <version>8.0.10</version>
+            <version>9.0.10</version>
         </dependency>
         <dependency>
             <groupId>com.googlecode.json-simple</groupId>
@@ -133,8 +137,8 @@
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
-            <artifactId>mockito-inline</artifactId>
-            <version>4.11.0</version>
+            <artifactId>mockito-core</artifactId>
+            <version>5.7.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -170,7 +174,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- java -jar target/cas-app-0.2-SNAPSHOT.jar (with target/lib beside it) -->
+            <!-- java -jar target/cas-app-0.3-SNAPSHOT.jar (with target/lib beside it) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
@@ -178,7 +182,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>ph.com.guanzongroup.cas.app.Main</mainClass>
+                            <mainClass>ph.com.guanzongroup.cas.app.Launcher</mainClass>
                             <addClasspath>true</addClasspath>
                             <classpathPrefix>lib/</classpathPrefix>
                         </manifest>
@@ -187,4 +191,30 @@
             </plugin>
         </plugins>
     </build>
+    <developers>
+        <developer>
+            <name>Rex S. Adversalo</name>
+            <email>rsadversalo@guanzongroup.com.ph</email>
+            <organization>Guanzon Group of Companies</organization>
+        </developer>
+           
+        <developer>
+            <name>Marlon A. Sayson</name>
+            <email>masayson@guanzongroup.com.ph</email>
+            <organization>Guanzon Group of Companies</organization>
+        </developer>
+        
+        <developer>    
+            <name>Michael T. Cuison</name>
+            <email>mtcuison@guanzongroup.com.ph</email>
+            <organization>Guanzon Group of Companies</organization>
+        </developer>
+    </developers>
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Guanzon-Central-Repository Apache Maven Packages</name>
+            <url>https://maven.pkg.github.com/java-maven-core/Computerized-Accounting-System/</url>
+        </repository>
+    </distributionManagement>
 </project>

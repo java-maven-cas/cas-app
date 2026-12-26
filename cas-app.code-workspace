@@ -1,0 +1,82 @@
+{
+	// cas-app on JDK 21: the 19 projects of the jdk21 branches (ph.com.guanzongroup, 0.3-SNAPSHOT).
+	// Kept in the cas-app repo. The other projects are found next to cas-app (../<project>),
+	// so this works on any PC and in any folder, as long as the 19 projects sit together in one folder
+	// under their repository names. Per-PC settings (the JDK 21 folder) go in VS Code's user settings.
+	"folders": [
+		{ "path": "../appdriver-constant" },
+		{ "path": "../appdriver-iface" },
+		{ "path": "../appdriver-base" },
+		{ "path": "../appdriver-agent" },
+		{ "path": "../login" },
+		{ "path": "../cas-security" },
+		{ "path": "../cas-sysmonitor" },
+		{ "path": "../cas-core" },
+		{ "path": "../cas-param" },
+		{ "path": "../cas-clt" },
+		{ "path": "../cas-fund" },
+		{ "path": "../cas-invx" },
+		{ "path": "../cas-invx-whse" },
+		{ "path": "../cas-poqt" },
+		{ "path": "../cas-po" },
+		{ "path": "../cas-porc" },
+		{ "path": "../cas-disb" },
+		{ "path": "../cas-sls" },
+		{ "path": "." }
+	],
+	"settings": {
+		// read the poms again by itself after a pom change
+		"java.configuration.updateBuildConfiguration": "automatic",
+		// 19 projects: give the Java language server room
+		"java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx2G -Xms100m",
+		"java.compile.nullAnalysis.mode": "disabled",
+		"maven.executable.preferMavenWrapper": false,
+		// the sources use Windows line ends (CRLF); keep new files the same
+		"files.eol": "\r\n",
+		"files.encoding": "utf8",
+		// build output: not searched, not watched
+		"files.exclude": { "**/target": true },
+		"search.exclude": { "**/target": true },
+		"files.watcherExclude": { "**/target/**": true }
+	},
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"type": "java",
+				"name": "cas-app",
+				"request": "launch",
+				"projectName": "cas-app",
+				// Launcher, not Main: JavaFX comes from the classpath on JDK 21.
+				// No config path here: cas-app uses its own default (D:/GGC_Maven_Systems on Windows).
+				"mainClass": "ph.com.guanzongroup.cas.app.Launcher"
+			}
+		]
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Build all 19 (mvn install, in order)",
+				"type": "process",
+				"command": "powershell.exe",
+				"args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder:cas-app}/build-all.ps1"],
+				"problemMatcher": [],
+				"group": { "kind": "build", "isDefault": true },
+				"presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+			},
+			{
+				"label": "Build all 19 without tests",
+				"type": "process",
+				"command": "powershell.exe",
+				"args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder:cas-app}/build-all.ps1", "-SkipTests"],
+				"problemMatcher": [],
+				"group": "build",
+				"presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+			}
+		]
+	},
+	"extensions": {
+		"recommendations": ["vscjava.vscode-java-pack", "redhat.vscode-xml"]
+	}
+}
